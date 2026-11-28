@@ -81,6 +81,7 @@ import com.university.schedule.util.PrefsManager;
 import com.university.schedule.util.RoomFormatter;
 import com.university.schedule.util.ScheduleClock;
 import com.university.schedule.util.SkippedLessonsManager;
+import com.university.schedule.util.ThemeManager;
 import com.university.schedule.widget.WidgetUpdateHelper;
 
 import java.io.File;
@@ -148,6 +149,7 @@ public class MainActivity extends AppCompatActivity {
     private final Map<String, Map<Integer, LessonNote>> weekNotesByDate = new HashMap<>();
     private ScheduleClock.State lastClockState;
     private boolean isWeekGridMode = false;
+    private boolean appliedDynamicColor = false;
     private String activeSemesterId;
     private String selType, selName;
     private int weekNum, dayIndex;
@@ -180,6 +182,8 @@ public class MainActivity extends AppCompatActivity {
 
     @Override
     protected void onCreate(Bundle s) {
+        appliedDynamicColor = ThemeManager.isDynamicColorActive(this);
+        ThemeManager.applyDynamicColorsIfEnabled(this);
         super.onCreate(s);
         EdgeToEdgeCompat.enableEdgeToEdge(this);
         setContentView(R.layout.activity_main);
@@ -607,14 +611,22 @@ public class MainActivity extends AppCompatActivity {
     }
 
     private void applyGlassChrome() {
+        int accent = ThemeManager.resolveAccentColor(this);
         GlassSurfaceHelper.applyGlassCard(toolbarTitleArea, 18f, false);
         GlassSurfaceHelper.applyGlassCard(viewModeToggle, 999f, false);
         GlassSurfaceHelper.applyGlassCard(tvTodayDate, 999f, false);
         GlassSurfaceHelper.applyGlassCard(weekSwitcherCard, 20f, false);
         GlassSurfaceHelper.applyGlassCard(semesterToastPill, 999f, true);
+        if (semesterToastPill != null) {
+            semesterToastPill.setTextColor(accent);
+        }
         GlassSurfaceHelper.applyGlassCard(staleBanner, 16f, true);
         GlassSurfaceHelper.applyGlassCard(bottomDock, 999f, false);
         GlassSurfaceHelper.applyGlassCard(dockPairs, 999f, true);
+        TextView tvDockPairs = findViewById(R.id.tvDockPairs);
+        if (tvDockPairs != null) {
+            tvDockPairs.setTextColor(accent);
+        }
         updateViewModeToggleVisuals();
         if (weekGridView != null) {
             weekGridView.refreshStyle();
@@ -640,7 +652,7 @@ public class MainActivity extends AppCompatActivity {
 
     private void updateViewModeToggleVisuals() {
         if (btnModeDay == null || btnModeWeek == null) return;
-        int accent = ContextCompat.getColor(this, R.color.glass_accent);
+        int accent = ThemeManager.resolveAccentColor(this);
         int secondary = ContextCompat.getColor(this, R.color.glass_text_secondary);
 
         if (isWeekGridMode) {
@@ -1490,6 +1502,10 @@ public class MainActivity extends AppCompatActivity {
     @Override
     protected void onResume() {
         super.onResume();
+        if (appliedDynamicColor != ThemeManager.isDynamicColorActive(this)) {
+            recreate();
+            return;
+        }
         if (ambientBackdrop != null) {
             ambientBackdrop.reloadPreferences();
         }
@@ -1570,8 +1586,9 @@ public class MainActivity extends AppCompatActivity {
                 GlassSurfaceHelper.applyGlassCard(pillRoot, 16f, isSelected);
             }
             if (tvName != null) {
-                tvName.setTextColor(ContextCompat.getColor(this,
-                        isSelected ? R.color.glass_accent : R.color.glass_text_secondary));
+                tvName.setTextColor(isSelected
+                        ? ThemeManager.resolveAccentColor(this)
+                        : ContextCompat.getColor(this, R.color.glass_text_secondary));
             }
             if (tvNum != null) {
                 tvNum.setTextColor(ContextCompat.getColor(this,
@@ -1624,7 +1641,7 @@ public class MainActivity extends AppCompatActivity {
                     if (badgeBg != null) badgeBg.mutate().setTint(ContextCompat.getColor(this, R.color.badge_tomorrow_bg));
                     tvBadge.setTextColor(ContextCompat.getColor(this, R.color.badge_tomorrow_text));
                 } else {
-                    int accent = ContextCompat.getColor(this, R.color.glass_accent);
+                    int accent = ThemeManager.resolveAccentColor(this);
                     if (badgeBg != null) {
                         badgeBg.mutate().setTint(
                                 androidx.core.graphics.ColorUtils.setAlphaComponent(accent, 34));

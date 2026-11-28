@@ -167,6 +167,8 @@ public class PrefsManager {
 
     public static final String PREF_FIRST_LAUNCH = "pref_first_launch";
     public static final String PREF_REDUCED_TRANSPARENCY = "reduced_transparency";
+    public static final String PREF_GLASS_PRESET = "glass_preset";
+    public static final String PREF_DYNAMIC_COLOR_ENABLED = "dynamic_color_enabled";
     public static final String PREF_LIVE_LESSON_NOTIF_ENABLED = "live_lesson_notif_enabled";
     public static final String PREF_AUTO_SYNC_ENABLED = "auto_sync_enabled";
     public static final String PREF_ATTENDANCE_SKIP_LIMIT_PCT = "attendance_skip_limit_pct";
@@ -184,6 +186,20 @@ public class PrefsManager {
     }
     public void setReducedTransparency(boolean v) {
         prefs.edit().putBoolean(PREF_REDUCED_TRANSPARENCY, v).apply();
+    }
+
+    public String getGlassPreset() {
+        return prefs.getString(PREF_GLASS_PRESET, "default");
+    }
+    public void setGlassPreset(String presetId) {
+        prefs.edit().putString(PREF_GLASS_PRESET, presetId != null ? presetId : "default").apply();
+    }
+
+    public boolean isDynamicColorEnabled() {
+        return prefs.getBoolean(PREF_DYNAMIC_COLOR_ENABLED, false);
+    }
+    public void setDynamicColorEnabled(boolean enabled) {
+        prefs.edit().putBoolean(PREF_DYNAMIC_COLOR_ENABLED, enabled).apply();
     }
 
     public boolean isLiveLessonNotificationEnabled() {

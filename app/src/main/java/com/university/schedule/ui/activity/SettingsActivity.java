@@ -7,12 +7,15 @@ import android.content.Intent;
 import android.content.pm.PackageManager;
 import android.content.res.ColorStateList;
 import android.graphics.Color;
+import android.graphics.drawable.GradientDrawable;
 import android.net.Uri;
 import android.os.Build;
 import android.os.Bundle;
 import android.text.Editable;
 import android.text.TextWatcher;
 import android.util.DisplayMetrics;
+import android.view.Gravity;
+import android.view.HapticFeedbackConstants;
 import android.view.LayoutInflater;
 import android.view.View;
 import android.widget.LinearLayout;
@@ -46,6 +49,7 @@ import com.university.schedule.ui.dialog.BellScheduleDialog;
 import com.university.schedule.ui.dialog.RoomTeacherFinderDialog;
 import com.university.schedule.ui.dialog.ScheduleDiffDialog;
 import com.university.schedule.ui.glass.AmbientBackdropView;
+import com.university.schedule.ui.glass.GlassPreset;
 import com.university.schedule.ui.glass.GlassSurfaceHelper;
 import com.university.schedule.util.AppError;
 import com.university.schedule.util.BackupManager;
@@ -86,7 +90,9 @@ public class SettingsActivity extends AppCompatActivity {
     private ActivityResultLauncher<String[]> importBackupLauncher;
     private MaterialButtonToggleGroup toggleTheme;
     private SwitchMaterial switchLessonReminder, switchMorningDigest, switchLiveLessonNotif,
-            switchAutoSync, switchReducedTransparency;
+            switchAutoSync, switchReducedTransparency, switchDynamicColor;
+    private LinearLayout llGlassPresets;
+    private TextView tvDynamicColorDesc;
     private MaterialButtonToggleGroup toggleReminderMinutes;
     private View cardExcludedSubjects;
     private AmbientBackdropView ambientBackdrop;
@@ -99,6 +105,7 @@ public class SettingsActivity extends AppCompatActivity {
 
     @Override
     protected void onCreate(Bundle s) {
+        ThemeManager.applyDynamicColorsIfEnabled(this);
         super.onCreate(s);
         EdgeToEdgeCompat.enableEdgeToEdge(this);
         setContentView(R.layout.activity_settings);
@@ -132,6 +139,9 @@ public class SettingsActivity extends AppCompatActivity {
         switchMorningDigest = findViewById(R.id.switchMorningDigest);
         switchAutoSync = findViewById(R.id.switchAutoSync);
         switchReducedTransparency = findViewById(R.id.switchReducedTransparency);
+        switchDynamicColor = findViewById(R.id.switchDynamicColor);
+        tvDynamicColorDesc = findViewById(R.id.tvDynamicColorDesc);
+        llGlassPresets = findViewById(R.id.llGlassPresets);
 
         cardExcludedSubjects = findViewById(R.id.cardExcludedSubjects);
         tvExcludedSubjectsSummary = findViewById(R.id.tvExcludedSubjectsSummary);
@@ -219,16 +229,139 @@ public class SettingsActivity extends AppCompatActivity {
     private void setupGlassSettings() {
         suppressGlassCallback = true;
         switchReducedTransparency.setChecked(prefs.isReducedTransparency());
+        if (switchDynamicColor != null) {
+            boolean supported = ThemeManager.isDynamicColorSupported();
+            switchDynamicColor.setEnabled(supported);
+            switchDynamicColor.setAlpha(supported ? 1f : 0.55f);
+            switchDynamicColor.setChecked(supported && prefs.isDynamicColorEnabled());
+            if (tvDynamicColorDesc != null) {
+                tvDynamicColorDesc.setText(supported
+                        ? R.string.settings_dynamic_color_desc
+                        : R.string.settings_dynamic_color_unavailable);
+            }
+        }
         suppressGlassCallback = false;
+
+        renderGlassPresetChips();
+        applyAccentToSettings();
 
         switchReducedTransparency.setOnCheckedChangeListener((btn, isChecked) -> {
             if (suppressGlassCallback) return;
             prefs.setReducedTransparency(isChecked);
-            applyGlassCards();
-            if (ambientBackdrop != null) {
-                ambientBackdrop.reloadPreferences();
-            }
+            refreshAppearanceLive();
         });
+
+        if (switchDynamicColor != null) {
+            switchDynamicColor.setOnCheckedChangeListener((btn, isChecked) -> {
+                if (suppressGlassCallback) return;
+                if (!ThemeManager.isDynamicColorSupported()) {
+                    return;
+                }
+                prefs.setDynamicColorEnabled(isChecked);
+                refreshAppearanceLive();
+            });
+        }
+    }
+
+    private void refreshAppearanceLive() {
+        if (ambientBackdrop != null) {
+            ambientBackdrop.reloadPreferences();
+        }
+        applyGlassCards();
+        renderGlassPresetChips();
+        applyAccentToSettings();
+    }
+
+    private void applyAccentToSettings() {
+        int accent = ThemeManager.resolveAccentColor(this);
+        if (tvSelectedSemester != null) {
+            tvSelectedSemester.setTextColor(accent);
+        }
+        if (btnRefresh != null) {
+            btnRefresh.setBackgroundTintList(ColorStateList.valueOf(accent));
+        }
+    }
+
+    private void renderGlassPresetChips() {
+        if (llGlassPresets == null) return;
+        llGlassPresets.removeAllViews();
+
+        GlassPreset activePreset = ThemeManager.getSavedPreset(this);
+        boolean dynamicActive = ThemeManager.isDynamicColorActive(this);
+        boolean dark = ThemeManager.isNightMode(this);
+        int textPrimary = ContextCompat.getColor(this, R.color.glass_text_primary);
+        int textSecondary = ContextCompat.getColor(this, R.color.glass_text_secondary);
+        float density = getResources().getDisplayMetrics().density;
+
+        GlassPreset[] presets = GlassPreset.values();
+        for (int i = 0; i < presets.length; i++) {
+            final GlassPreset preset = presets[i];
+            boolean isSelected = !dynamicActive && preset == activePreset;
+
+            LinearLayout chip = new LinearLayout(this);
+            chip.setOrientation(LinearLayout.HORIZONTAL);
+            chip.setGravity(Gravity.CENTER_VERTICAL);
+            chip.setClickable(true);
+            chip.setFocusable(true);
+            chip.setPadding(
+                    Math.round(11f * density),
+                    Math.round(8f * density),
+                    Math.round(13f * density),
+                    Math.round(8f * density)
+            );
+
+            LinearLayout.LayoutParams chipLp = new LinearLayout.LayoutParams(
+                    LinearLayout.LayoutParams.WRAP_CONTENT,
+                    LinearLayout.LayoutParams.WRAP_CONTENT
+            );
+            if (i < presets.length - 1) {
+                chipLp.setMarginEnd(Math.round(8f * density));
+            }
+            chip.setLayoutParams(chipLp);
+
+            GlassSurfaceHelper.applyGlassCard(chip, 999f, isSelected);
+            chip.setAlpha(dynamicActive ? 0.65f : 1f);
+
+            // Circular gradient color preview swatch
+            View swatch = new View(this);
+            GradientDrawable swatchBg = new GradientDrawable(
+                    GradientDrawable.Orientation.TL_BR,
+                    new int[]{preset.swatchStart, preset.swatchEnd}
+            );
+            swatchBg.setShape(GradientDrawable.OVAL);
+            swatchBg.setStroke(
+                    Math.max(1, Math.round(1.25f * density)),
+                    dark ? 0x66FFFFFF : 0x400F172A
+            );
+            swatch.setBackground(swatchBg);
+            int swatchSize = Math.round(16f * density);
+            LinearLayout.LayoutParams swatchLp = new LinearLayout.LayoutParams(swatchSize, swatchSize);
+            swatchLp.setMarginEnd(Math.round(7f * density));
+            chip.addView(swatch, swatchLp);
+
+            TextView label = new TextView(this);
+            label.setText(preset.displayName);
+            label.setTextSize(12.5f);
+            label.setTypeface(label.getTypeface(), android.graphics.Typeface.BOLD);
+            label.setTextColor(isSelected ? preset.getPalette(dark).accentColor : (dynamicActive ? textSecondary : textPrimary));
+            chip.addView(label);
+
+            chip.setOnClickListener(v -> {
+                v.performHapticFeedback(HapticFeedbackConstants.CLOCK_TICK);
+                if (ThemeManager.isDynamicColorActive(this)) {
+                    prefs.setDynamicColorEnabled(false);
+                    if (switchDynamicColor != null) {
+                        suppressGlassCallback = true;
+                        switchDynamicColor.setChecked(false);
+                        suppressGlassCallback = false;
+                    }
+                }
+                ThemeManager.setPreset(this, preset);
+                refreshAppearanceLive();
+            });
+
+            llGlassPresets.addView(chip);
+        }
     }
 
     private void setupNotificationSettings() {
@@ -317,10 +450,7 @@ public class SettingsActivity extends AppCompatActivity {
             else if (checkedButtonId == R.id.btnThemeDark) mode = ThemeManager.MODE_DARK;
             else mode = ThemeManager.MODE_SYSTEM;
             ThemeManager.setMode(this, mode);
-            if (ambientBackdrop != null) {
-                ambientBackdrop.reloadPreferences();
-            }
-            applyGlassCards();
+            refreshAppearanceLive();
         });
     }
 
@@ -748,6 +878,9 @@ public class SettingsActivity extends AppCompatActivity {
 
         suppressGlassCallback = true;
         switchReducedTransparency.setChecked(prefs.isReducedTransparency());
+        if (switchDynamicColor != null) {
+            switchDynamicColor.setChecked(ThemeManager.isDynamicColorActive(this));
+        }
         suppressGlassCallback = false;
 
         suppressReminderCallback = true;
@@ -768,6 +901,8 @@ public class SettingsActivity extends AppCompatActivity {
         }
         setupExcludedSubjects();
         applyGlassCards();
+        renderGlassPresetChips();
+        applyAccentToSettings();
         updateInfo();
     }
 

@@ -23,6 +23,11 @@
     <string name="settings_theme_system">Системная</string>
     <string name="settings_theme_light">Светлая</string>
     <string name="settings_theme_dark">Тёмная</string>
+    <string name="settings_glass_preset_title">Пресет Liquid Glass</string>
+    <string name="settings_dynamic_color_title">Material You (Динамические цвета)</string>
+    <string name="settings_dynamic_color_desc">Подстраивает акценты и живой фон под обои системы</string>
+    <string name="settings_dynamic_color_unavailable">Доступно на Android 12 и выше</string>
+    <string name="settings_reduced_transparency">Уменьшить прозрачность стекла</string>
     <string name="settings_refresh">Обновить расписание</string>
     <string name="settings_clear">Очистить все данные</string>
     <string name="settings_backup_section">Резервное копирование</string>

@@ -1,95 +1,95 @@
 <?xml version="1.0" encoding="utf-8"?>
 <resources>
-    <color name="primary">#5C6BC0</color>
-    <color name="primary_dark">#12141F</color>
-    <color name="primary_light">#8E99F3</color>
-    <color name="accent">#FF8A65</color>
+    <color name="primary">#6C8CFF</color>
+    <color name="primary_dark">#0A0F1C</color>
+    <color name="primary_light">#93AEFF</color>
+    <color name="accent">#FB923C</color>
 
-    <color name="background">#12141F</color>
-    <color name="surface">#1C1F2E</color>
-    <color name="surface_alt">#242840</color>
-    <color name="outline">#2E3350</color>
+    <color name="background">#0A0F1C</color>
+    <color name="surface">#161E30</color>
+    <color name="surface_alt">#1F2940</color>
+    <color name="outline">#2D3856</color>
 
-    <color name="error">#EF5350</color>
-    <color name="online">#66BB6A</color>
+    <color name="error">#F87171</color>
+    <color name="online">#34D399</color>
 
-    <color name="text_primary">#F0F1F8</color>
-    <color name="text_secondary">#AEB2C8</color>
-    <color name="text_tertiary">#7C8098</color>
+    <color name="text_primary">#F4F7FD</color>
+    <color name="text_secondary">#A1AEC8</color>
+    <color name="text_tertiary">#7A88A6</color>
     <color name="white_70">#B3FFFFFF</color>
     <color name="white_90">#E6FFFFFF</color>
 
-    <color name="badge_lecture">#5C6BC0</color>
-    <color name="badge_practice">#66BB6A</color>
-    <color name="badge_lab">#FFA726</color>
-    <color name="badge_exam">#EF5350</color>
-    <color name="badge_default">#8A8E9E</color>
+    <color name="badge_lecture">#6C8CFF</color>
+    <color name="badge_practice">#34D399</color>
+    <color name="badge_lab">#FBBF24</color>
+    <color name="badge_exam">#F87171</color>
+    <color name="badge_default">#94A3B8</color>
 
-    <color name="state_current_bg">#1B2E1C</color>
-    <color name="state_current_accent">#81C784</color>
-    <color name="state_current_text">#A5D6A7</color>
-    <color name="state_next_bg">#1A2744</color>
-    <color name="state_next_accent">#64B5F6</color>
-    <color name="state_next_text">#BBDEFB</color>
+    <color name="state_current_bg">#122B24</color>
+    <color name="state_current_accent">#34D399</color>
+    <color name="state_current_text">#6EE7B7</color>
+    <color name="state_next_bg">#172342</color>
+    <color name="state_next_accent">#6C8CFF</color>
+    <color name="state_next_text">#BFDBFE</color>
 
-    <color name="progress_track">#2E3350</color>
+    <color name="progress_track">#2A3450</color>
 
     <!-- Бейджи-пометки дней: сегодня / завтра / через N дней -->
     <color name="badge_today_bg">#FFFFFF</color>
-    <color name="badge_today_text">#12141F</color>
-    <color name="badge_tomorrow_bg">#FFB74D</color>
-    <color name="badge_tomorrow_text">#3E2723</color>
-    <color name="badge_future_bg">#33FFFFFF</color>
-    <color name="badge_future_text">#FFFFFF</color>
+    <color name="badge_today_text">#0F172A</color>
+    <color name="badge_tomorrow_bg">#F59E0B</color>
+    <color name="badge_tomorrow_text">#1C1206</color>
+    <color name="badge_future_bg">#2EFFFFFF</color>
+    <color name="badge_future_text">#F4F7FD</color>
 
     <!-- Баннер устаревших данных -->
-    <color name="banner_stale_bg">#3E2723</color>
-    <color name="banner_stale_text">#FFB74D</color>
+    <color name="banner_stale_bg">#3B2314</color>
+    <color name="banner_stale_text">#FBBF24</color>
 
-    <!-- Плашка даты в шапке (между названием группы и настройками) -->
-    <color name="date_pill_bg">#2A3550</color>
-    <color name="date_pill_stroke">#5C6BC0</color>
-    <color name="date_pill_text">#FFFFFF</color>
+    <!-- Плашка даты в шапке -->
+    <color name="date_pill_bg">#BA1F2940</color>
+    <color name="date_pill_stroke">#4DFFFFFF</color>
+    <color name="date_pill_text">#F4F7FD</color>
 
     <!-- Прогресс пары: зелёный и оранжевый перерыв -->
-    <color name="progress_segment_green">#66BB6A</color>
-    <color name="progress_segment_orange">#FFA726</color>
+    <color name="progress_segment_green">#34D399</color>
+    <color name="progress_segment_orange">#FBBF24</color>
 
     <!-- Бейджи пропуска и перезачёта -->
-    <color name="badge_skipped_bg">#25293A</color>
-    <color name="badge_skipped_text">#9E9E9E</color>
-    <color name="badge_exempt_bg">#26223D</color>
-    <color name="badge_exempt_text">#B39DDB</color>
+    <color name="badge_skipped_bg">#222A3D</color>
+    <color name="badge_skipped_text">#94A3B8</color>
+    <color name="badge_exempt_bg">#271E42</color>
+    <color name="badge_exempt_text">#C4B5FD</color>
 
     <!-- Бейджи посещаемости: Посещено и Н-ка -->
-    <color name="badge_nka_text">#EF5350</color>
-    <color name="badge_nka_bg">#3D1E1E</color>
-    <color name="badge_attended_text">#66BB6A</color>
-    <color name="badge_attended_bg">#1B2E1C</color>
+    <color name="badge_nka_text">#F87171</color>
+    <color name="badge_nka_bg">#3B1C22</color>
+    <color name="badge_attended_text">#34D399</color>
+    <color name="badge_attended_bg">#122B24</color>
 
     <!-- Бейдж предупреждения о посещаемости -->
     <color name="badge_warning_bg">#33F59E0B</color>
     <color name="badge_warning_text">#FBBF24</color>
 
-    <!-- Liquid Glass tokens (Dark) -->
-    <color name="glass_surface">#99182032</color>
-    <color name="glass_surface_strong">#CC1E2840</color>
-    <color name="glass_surface_fallback">#D9182032</color>
-    <color name="glass_capsule">#B3222C44</color>
-    <color name="glass_stroke_start">#52FFFFFF</color>
-    <color name="glass_stroke_mid">#14FFFFFF</color>
-    <color name="glass_stroke_end">#26FFFFFF</color>
-    <color name="glass_text_primary">#F3F6FC</color>
-    <color name="glass_text_secondary">#9AA6BF</color>
+    <!-- Liquid Glass tokens (Dark — Midnight Frost) -->
+    <color name="glass_surface">#9E161E30</color>
+    <color name="glass_surface_strong">#D11B253B</color>
+    <color name="glass_surface_fallback">#E6161E30</color>
+    <color name="glass_capsule">#BA1F2940</color>
+    <color name="glass_stroke_start">#59FFFFFF</color>
+    <color name="glass_stroke_mid">#18FFFFFF</color>
+    <color name="glass_stroke_end">#2EFFFFFF</color>
+    <color name="glass_text_primary">#F4F7FD</color>
+    <color name="glass_text_secondary">#A1AEC8</color>
     <color name="glass_accent">#6C8CFF</color>
     <color name="glass_success">#34D399</color>
     <color name="glass_warning">#FBBF24</color>
     <color name="glass_danger">#F87171</color>
 
-    <!-- Ambient Mesh Backdrop (Dark) -->
-    <color name="glass_backdrop_base">#0B0F1A</color>
-    <color name="glass_backdrop_blob1">#1E2B58</color>
-    <color name="glass_backdrop_blob2">#2B1B4D</color>
-    <color name="glass_backdrop_blob3">#0F3847</color>
-    <color name="glass_backdrop_blob_warm">#3D2418</color>
+    <!-- Ambient Mesh Backdrop (Dark — Midnight Frost) -->
+    <color name="glass_backdrop_base">#0A0F1C</color>
+    <color name="glass_backdrop_blob1">#1D2C5C</color>
+    <color name="glass_backdrop_blob2">#2B1B4F</color>
+    <color name="glass_backdrop_blob3">#0F3B4D</color>
+    <color name="glass_backdrop_blob_warm">#3F2519</color>
 </resources>

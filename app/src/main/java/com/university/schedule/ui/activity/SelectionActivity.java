@@ -21,6 +21,7 @@ import com.university.schedule.ui.glass.GlassSurfaceHelper;
 import com.university.schedule.util.AppError;
 import com.university.schedule.util.EdgeToEdgeCompat;
 import com.university.schedule.util.FavoritesManager;
+import com.university.schedule.util.ThemeManager;
 
 import java.util.ArrayList;
 import java.util.List;
@@ -53,6 +54,7 @@ public class SelectionActivity extends AppCompatActivity implements SelectionAda
 
     @Override
     protected void onCreate(Bundle s) {
+        ThemeManager.applyDynamicColorsIfEnabled(this);
         super.onCreate(s);
         EdgeToEdgeCompat.enableEdgeToEdge(this);
         setContentView(R.layout.activity_selection);
