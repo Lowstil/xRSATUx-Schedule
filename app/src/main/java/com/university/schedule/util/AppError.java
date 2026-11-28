@@ -78,6 +78,7 @@ public final class AppError {
         }
         String className = t.getClass().getName();
         if (className.startsWith("org.apache.poi")
+                || className.endsWith("XlsxFormatException")
                 || low.contains("not a valid") || low.contains("zip") || low.contains("ooxml")) {
             return Category.BAD_FILE_FORMAT;
         }
