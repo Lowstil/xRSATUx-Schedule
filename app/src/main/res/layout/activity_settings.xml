@@ -628,12 +628,28 @@
                             android:textSize="13sp" />
 
                         <com.google.android.material.button.MaterialButton
+                            android:id="@+id/btnCheckUpdates"
+                            style="@style/Widget.UniSchedule.Button.Pill"
+                            android:layout_width="match_parent"
+                            android:layout_height="wrap_content"
+                            android:layout_marginTop="12dp"
+                            android:text="@string/update_check_button" />
+
+                        <com.google.android.material.button.MaterialButton
                             android:id="@+id/btnAboutReleases"
                             style="@style/Widget.UniSchedule.Button.Outlined"
                             android:layout_width="match_parent"
                             android:layout_height="wrap_content"
-                            android:layout_marginTop="10dp"
+                            android:layout_marginTop="8dp"
                             android:text="Что нового и релизы (GitHub)" />
+
+                        <com.google.android.material.button.MaterialButton
+                            android:id="@+id/btnReplayOnboarding"
+                            style="@style/Widget.UniSchedule.Button.Outlined"
+                            android:layout_width="match_parent"
+                            android:layout_height="wrap_content"
+                            android:layout_marginTop="8dp"
+                            android:text="@string/onboarding_replay_button" />
                     </LinearLayout>
                 </com.google.android.material.card.MaterialCardView>
             </LinearLayout>

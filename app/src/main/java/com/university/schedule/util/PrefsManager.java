@@ -171,6 +171,9 @@ public class PrefsManager {
     public static final String PREF_AUTO_SYNC_ENABLED = "auto_sync_enabled";
     public static final String PREF_ATTENDANCE_SKIP_LIMIT_PCT = "attendance_skip_limit_pct";
     public static final String PREF_SCHEDULE_DIFF_JSON = "schedule_diff_json";
+    public static final String PREF_LAST_UPDATE_CHECK_TS = "last_update_check_ts";
+    public static final String PREF_SKIPPED_UPDATE_VERSION = "skipped_update_version";
+    public static final String PREF_ONBOARDING_COMPLETED = "onboarding_completed";
 
     public boolean isFirstLaunch() {
         return prefs.getBoolean(PREF_FIRST_LAUNCH, true);
@@ -215,5 +218,30 @@ public class PrefsManager {
     }
     public void clearScheduleDiff() {
         prefs.edit().remove(PREF_SCHEDULE_DIFF_JSON).apply();
+    }
+
+    public long getLastUpdateCheckTs() {
+        return prefs.getLong(PREF_LAST_UPDATE_CHECK_TS, 0L);
+    }
+    public void setLastUpdateCheckTs(long timestampMs) {
+        prefs.edit().putLong(PREF_LAST_UPDATE_CHECK_TS, timestampMs).apply();
+    }
+
+    public String getSkippedUpdateVersion() {
+        return prefs.getString(PREF_SKIPPED_UPDATE_VERSION, null);
+    }
+    public void setSkippedUpdateVersion(String version) {
+        if (version == null || version.trim().isEmpty()) {
+            prefs.edit().remove(PREF_SKIPPED_UPDATE_VERSION).apply();
+        } else {
+            prefs.edit().putString(PREF_SKIPPED_UPDATE_VERSION, version.trim()).apply();
+        }
+    }
+
+    public boolean isOnboardingCompleted() {
+        return prefs.getBoolean(PREF_ONBOARDING_COMPLETED, false);
+    }
+    public void setOnboardingCompleted(boolean completed) {
+        prefs.edit().putBoolean(PREF_ONBOARDING_COMPLETED, completed).apply();
     }
 }
