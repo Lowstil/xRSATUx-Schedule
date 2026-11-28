@@ -40,6 +40,7 @@ import com.university.schedule.util.AppError;
 import com.university.schedule.util.EdgeToEdgeCompat;
 import com.university.schedule.util.FavoritesManager;
 import com.university.schedule.util.PrefsManager;
+import com.university.schedule.util.ThemeManager;
 
 import java.util.ArrayList;
 import java.util.List;
@@ -86,6 +87,7 @@ public class OnboardingActivity extends AppCompatActivity {
 
     @Override
     protected void onCreate(Bundle savedInstanceState) {
+        ThemeManager.applyDynamicColorsIfEnabled(this);
         super.onCreate(savedInstanceState);
         EdgeToEdgeCompat.enableEdgeToEdge(this);
         setContentView(R.layout.activity_onboarding);

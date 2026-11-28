@@ -24,11 +24,24 @@
     *;
 }
 
-# Quick Settings TileService (future/optional tiles)
+# Quick Settings TileService
 -keep public class * extends android.service.quicksettings.TileService {
     public <init>();
     public void on*(...);
 }
+-keep public class com.university.schedule.notification.LessonTileService { *; }
+
+# v3.5 components (Onboarding, Updater, Subject Hub, Liquid Glass Presets)
+-keep public class com.university.schedule.ui.activity.OnboardingActivity { *; }
+-keep public class com.university.schedule.util.AppUpdateManager { *; }
+-keep public class com.university.schedule.util.AppUpdateManager$* { *; }
+-keep public class com.university.schedule.ui.dialog.SubjectHubDialog { *; }
+-keep public class com.university.schedule.ui.dialog.SubjectHubDialog$* { *; }
+-keep public class com.university.schedule.ui.dialog.UpdateAvailableDialog { *; }
+-keep public class com.university.schedule.ui.dialog.UpdateAvailableDialog$* { *; }
+-keep public class com.university.schedule.ui.glass.GlassPreset { *; }
+-keep public class com.university.schedule.ui.glass.GlassPreset$* { *; }
+-keep public class com.university.schedule.util.SubjectLinksManager$* { *; }
 
 # WorkManager workers instantiated via reflection
 -keep public class * extends androidx.work.ListenableWorker {

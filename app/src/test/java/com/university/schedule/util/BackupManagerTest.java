@@ -108,6 +108,15 @@ public class BackupManagerTest {
         assertEquals("Петров П.П.", restored.favorites.get(1).getName());
         assertEquals(GroupOrTeacher.TYPE_TEACHER, restored.favorites.get(1).getType());
 
+        // Subject links
+        String linkKey = SubjectLinksManager.buildBucketKey("fall", "group:ИВТ-21", "Математика");
+        assertNotNull(restored.subjectLinks);
+        assertEquals(1, restored.subjectLinks.size());
+        assertNotNull(restored.subjectLinks.get(linkKey));
+        assertEquals(2, restored.subjectLinks.get(linkKey).size());
+        assertEquals("Чат группы", restored.subjectLinks.get(linkKey).get(0).title);
+        assertEquals("https://t.me/rsatu_math", restored.subjectLinks.get(linkKey).get(0).url);
+
         // Prefs
         assertNotNull(restored.prefs);
         assertEquals("group", restored.prefs.selectionType);
@@ -117,6 +126,8 @@ public class BackupManagerTest {
         assertEquals("2027-02-08", restored.prefs.semesterStartSpring);
         assertEquals(Integer.valueOf(2), restored.prefs.themeMode);
         assertEquals(Boolean.TRUE, restored.prefs.reducedTransparency);
+        assertEquals("emerald", restored.prefs.glassPreset);
+        assertEquals(Boolean.TRUE, restored.prefs.dynamicColorEnabled);
         assertEquals(Boolean.FALSE, restored.prefs.remindersEnabled);
         assertEquals(Integer.valueOf(30), restored.prefs.reminderMinutesBefore);
         assertEquals(Boolean.FALSE, restored.prefs.morningDigestEnabled);
@@ -153,7 +164,9 @@ public class BackupManagerTest {
         assertEquals(2, exportSummary.favoritesCount);
         assertEquals(4, exportSummary.attendanceMarksCount); // 2 skipped + 1 attended + 1 manual
         assertEquals(2, exportSummary.excludedSubjectsCount);
+        assertEquals(2, exportSummary.subjectLinksCount);
         assertTrue(exportSummary.formatExportSummary().contains("фото: 2"));
+        assertTrue(exportSummary.formatExportSummary().contains("Ссылок к предметам: 2"));
         assertTrue(exportSummary.formatImportSummary().contains("Заметок: 2"));
 
         File stagingDir = tempFolder.newFolder("staging");
@@ -297,6 +310,12 @@ public class BackupManagerTest {
         data.favorites.add(new GroupOrTeacher("ИВТ-21", GroupOrTeacher.TYPE_GROUP));
         data.favorites.add(new GroupOrTeacher("Петров П.П.", GroupOrTeacher.TYPE_TEACHER));
 
+        String linkKey = SubjectLinksManager.buildBucketKey("fall", "group:ИВТ-21", "Математика");
+        data.subjectLinks.put(linkKey, Arrays.asList(
+                new SubjectLinksManager.SubjectLink("l1", "Чат группы", "https://t.me/rsatu_math"),
+                new SubjectLinksManager.SubjectLink("l2", "СДО", "https://sdo.rsatu.ru/course/42")
+        ));
+
         BackupManager.UserPrefsData p = new BackupManager.UserPrefsData();
         p.selectionType = "group";
         p.selectionName = "ИВТ-21";
@@ -305,6 +324,8 @@ public class BackupManagerTest {
         p.semesterStartSpring = "2027-02-08";
         p.themeMode = 2;
         p.reducedTransparency = true;
+        p.glassPreset = "emerald";
+        p.dynamicColorEnabled = true;
         p.remindersEnabled = false;
         p.reminderMinutesBefore = 30;
         p.morningDigestEnabled = false;
