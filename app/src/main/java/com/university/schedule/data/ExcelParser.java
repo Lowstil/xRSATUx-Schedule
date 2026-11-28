@@ -4,14 +4,7 @@ import android.util.Log;
 import com.university.schedule.data.db.ScheduleDao;
 import com.university.schedule.model.ScheduleItem;
 import com.university.schedule.util.Constants;
-import org.apache.poi.ss.usermodel.Cell;
-import org.apache.poi.ss.usermodel.CellType;
-import org.apache.poi.ss.usermodel.Row;
-import org.apache.poi.ss.usermodel.Sheet;
-import org.apache.poi.ss.usermodel.Workbook;
-import org.apache.poi.xssf.usermodel.XSSFWorkbook;
 
-import java.io.IOException;
 import java.io.InputStream;
 import java.util.ArrayList;
 import java.util.Arrays;
@@ -57,7 +50,7 @@ public class ExcelParser {
         return parseSheetByNameOrIndex(in, "преподават", Constants.SHEET_INDEX_TEACHERS, ScheduleDao.SOURCE_TEACHER);
     }
 
-    private Sheet findTargetSheet(Workbook wb, String keyword, int defaultIndex, String source) {
+    private int findTargetSheetIndex(LiteXlsxReader.WorkbookData wb, String keyword, int defaultIndex, String source) {
         if (keyword != null) {
             String lowKeyword = keyword.toLowerCase(Locale.ROOT);
             for (int i = 0; i < wb.getNumberOfSheets(); i++) {
@@ -66,19 +59,19 @@ public class ExcelParser {
                 String low = name.toLowerCase(Locale.ROOT);
                 if (ScheduleDao.SOURCE_GROUP.equals(source)) {
                     if (low.contains(lowKeyword) && !low.contains("преподават") && !low.contains("помещен")) {
-                        return wb.getSheetAt(i);
+                        return i;
                     }
                 } else if (ScheduleDao.SOURCE_TEACHER.equals(source)) {
                     if (low.contains(lowKeyword)) {
-                        return wb.getSheetAt(i);
+                        return i;
                     }
                 }
             }
         }
         if (defaultIndex >= 0 && defaultIndex < wb.getNumberOfSheets()) {
-            return wb.getSheetAt(defaultIndex);
+            return defaultIndex;
         }
-        return null;
+        return -1;
     }
 
     public List<ScheduleItem> parseSheet(InputStream in, int sheetIndex, String source) throws Exception {
@@ -87,58 +80,61 @@ public class ExcelParser {
 
     private List<ScheduleItem> parseSheetByNameOrIndex(InputStream in, String keyword, int defaultIndex, String source) throws Exception {
         List<ScheduleItem> result = new ArrayList<>();
-        try (Workbook wb = new XSSFWorkbook(new BoundedInputStream(in, MAX_XLSX_SIZE_BYTES))) {
-            Sheet sheet = findTargetSheet(wb, keyword, defaultIndex, source);
-            if (sheet == null) {
-                Log.w(TAG, "Лист для " + source + " (поиск: " + keyword + ") не найден (всего " + wb.getNumberOfSheets() + ")");
-                return result;
-            }
-            int headerRowIdx = findHeaderRow(sheet);
-            if (headerRowIdx < 0) {
-                Log.w(TAG, "Не найдена строка-шапка на листе " + sheet.getSheetName());
-                return result;
-            }
-            Row headerRow = sheet.getRow(headerRowIdx);
-            int headerLen = headerRow.getLastCellNum();
-            if (headerLen <= 0) return result;
-            String[] header = new String[headerLen];
-            for (int c = 0; c < headerLen; c++) {
-                header[c] = trim(getStr(headerRow.getCell(c)));
-            }
-            Log.d(TAG, "Лист \"" + sheet.getSheetName() + "\": шапка в строке " + headerRowIdx
-                    + ", всего строк " + (sheet.getLastRowNum() + 1));
+        LiteXlsxReader.WorkbookData wb = LiteXlsxReader.open(
+                in, MAX_XLSX_SIZE_BYTES,
+                LiteXlsxReader.DEFAULT_MAX_UNCOMPRESSED_BYTES,
+                LiteXlsxReader.DEFAULT_MAX_ENTRIES);
+        int sheetIdx = findTargetSheetIndex(wb, keyword, defaultIndex, source);
+        if (sheetIdx < 0) {
+            Log.w(TAG, "Лист для " + source + " (поиск: " + keyword + ") не найден (всего " + wb.getNumberOfSheets() + ")");
+            return result;
+        }
+        LiteXlsxReader.SheetData sheet = wb.readSheet(sheetIdx, true);
+        int headerRowIdx = findHeaderRow(sheet);
+        if (headerRowIdx < 0) {
+            Log.w(TAG, "Не найдена строка-шапка на листе " + sheet.getName());
+            return result;
+        }
+        LiteXlsxReader.RowData headerRow = sheet.getRow(headerRowIdx);
+        int headerLen = headerRow.getLastCellNum();
+        if (headerLen <= 0) return result;
+        String[] header = new String[headerLen];
+        for (int c = 0; c < headerLen; c++) {
+            header[c] = trim(getStr(headerRow.getCell(c)));
+        }
+        Log.d(TAG, "Лист \"" + sheet.getName() + "\": шапка в строке " + headerRowIdx
+                + ", всего строк " + (sheet.getLastRowNum() + 1));
 
-            String currentWeekType = null;
-            int currentDay = -1;
-            for (int r = headerRowIdx + 1; r <= sheet.getLastRowNum(); r++) {
-                Row row = sheet.getRow(r);
-                if (row == null) continue;
-                String wtRaw = trim(getStr(row.getCell(0)));
-                if (!wtRaw.isEmpty()) {
-                    String parsed = parseWeekType(wtRaw);
-                    if (parsed != null) currentWeekType = parsed;
-                }
-                String dayRaw = trim(getStr(row.getCell(1)));
-                if (!dayRaw.isEmpty()) {
-                    int d = parseDayOfWeek(dayRaw);
-                    if (d >= 0) currentDay = d;
-                }
-                String lessonRaw = trim(getStr(row.getCell(2)));
-                if (lessonRaw.isEmpty()) continue;
-                int lesson = parseLessonNumber(lessonRaw);
-                if (lesson < 0) continue;
-                if (currentWeekType == null || currentDay < 0) continue;
+        String currentWeekType = null;
+        int currentDay = -1;
+        for (int r = headerRowIdx + 1; r <= sheet.getLastRowNum(); r++) {
+            LiteXlsxReader.RowData row = sheet.getRow(r);
+            if (row == null) continue;
+            String wtRaw = trim(getStr(row.getCell(0)));
+            if (!wtRaw.isEmpty()) {
+                String parsed = parseWeekType(wtRaw);
+                if (parsed != null) currentWeekType = parsed;
+            }
+            String dayRaw = trim(getStr(row.getCell(1)));
+            if (!dayRaw.isEmpty()) {
+                int d = parseDayOfWeek(dayRaw);
+                if (d >= 0) currentDay = d;
+            }
+            String lessonRaw = trim(getStr(row.getCell(2)));
+            if (lessonRaw.isEmpty()) continue;
+            int lesson = parseLessonNumber(lessonRaw);
+            if (lesson < 0) continue;
+            if (currentWeekType == null || currentDay < 0) continue;
 
-                int last = row.getLastCellNum();
-                for (int c = 3; c < last && c < headerLen; c++) {
-                    String colName = header[c];
-                    if (colName == null || colName.isEmpty()) continue;
-                    String cell = getStr(row.getCell(c));
-                    if (cell == null) continue;
-                    for (String line : cell.split("\\r?\\n")) {
-                        ScheduleItem item = parseLine(line, currentWeekType, currentDay, lesson, colName, source);
-                        if (item != null) result.add(item);
-                    }
+            int last = row.getLastCellNum();
+            for (int c = 3; c < last && c < headerLen; c++) {
+                String colName = header[c];
+                if (colName == null || colName.isEmpty()) continue;
+                String cell = getStr(row.getCell(c));
+                if (cell == null) continue;
+                for (String line : cell.split("\\r?\\n")) {
+                    ScheduleItem item = parseLine(line, currentWeekType, currentDay, lesson, colName, source);
+                    if (item != null) result.add(item);
                 }
             }
         }
@@ -146,10 +142,10 @@ public class ExcelParser {
         return result;
     }
 
-    private int findHeaderRow(Sheet sheet) {
+    private int findHeaderRow(LiteXlsxReader.SheetData sheet) {
         int limit = Math.min(9, sheet.getLastRowNum() + 1);
         for (int r = 0; r < limit; r++) {
-            Row row = sheet.getRow(r);
+            LiteXlsxReader.RowData row = sheet.getRow(r);
             if (row == null) continue;
             String c1 = trim(getStr(row.getCell(1)));
             String c1Low = c1.toLowerCase(Locale.ROOT);
@@ -399,70 +395,7 @@ public class ExcelParser {
         return s == null ? "" : s.trim();
     }
 
-    private String getStr(Cell cell) {
-        if (cell == null) return null;
-        try {
-            if (cell.getCellType() == CellType.STRING) return cell.getStringCellValue();
-            if (cell.getCellType() == CellType.NUMERIC) return String.valueOf((int) cell.getNumericCellValue());
-            if (cell.getCellType() == CellType.BOOLEAN) return String.valueOf(cell.getBooleanCellValue());
-            if (cell.getCellType() == CellType.FORMULA) {
-                try { return cell.getStringCellValue(); }
-                catch (Exception e) {
-                    try { return String.valueOf((int) cell.getNumericCellValue()); }
-                    catch (Exception e2) { return null; }
-                }
-            }
-        } catch (Exception e) {
-            return null;
-        }
-        return null;
-    }
-
-    private static final class BoundedInputStream extends InputStream {
-        private final InputStream delegate;
-        private final long maxBytes;
-        private long readSoFar;
-
-        BoundedInputStream(InputStream delegate, long maxBytes) {
-            this.delegate = delegate;
-            this.maxBytes = maxBytes;
-        }
-
-        @Override
-        public int read() throws IOException {
-            checkLimit(1);
-            int b = delegate.read();
-            if (b != -1) readSoFar++;
-            return b;
-        }
-
-        @Override
-        public int read(byte[] b, int off, int len) throws IOException {
-            if (len <= 0) return delegate.read(b, off, len);
-            long remaining = maxBytes - readSoFar;
-            if (remaining <= 0) {
-                if (delegate.read() != -1) {
-                    throw new IOException("Файл расписания превышает допустимый размер ("
-                            + maxBytes + " байт) — разбор остановлен");
-                }
-                return -1;
-            }
-            int toRead = (int) Math.min(len, remaining);
-            int n = delegate.read(b, off, toRead);
-            if (n > 0) readSoFar += n;
-            return n;
-        }
-
-        private void checkLimit(int about) throws IOException {
-            if (readSoFar + about > maxBytes) {
-                throw new IOException("Файл расписания превышает допустимый размер ("
-                        + maxBytes + " байт) — разбор остановлен");
-            }
-        }
-
-        @Override
-        public void close() throws IOException {
-            delegate.close();
-        }
+    private String getStr(LiteXlsxReader.CellValue cell) {
+        return cell == null ? null : cell.asDisplayString();
     }
 }
