@@ -348,6 +348,17 @@ public class AttendanceDialog {
                     adjustListener.onAdjust(sa, 1);
                 }
             });
+
+            if (context instanceof AppCompatActivity activity && sa.subjectName != null && !sa.subjectName.trim().isEmpty()) {
+                holder.cardRoot.setClickable(true);
+                holder.cardRoot.setOnClickListener(v -> {
+                    v.performHapticFeedback(HapticFeedbackConstants.KEYBOARD_TAP);
+                    SubjectHubDialog.show(activity, sa.subjectName);
+                });
+            } else {
+                holder.cardRoot.setOnClickListener(null);
+                holder.cardRoot.setClickable(false);
+            }
         }
 
         @Override

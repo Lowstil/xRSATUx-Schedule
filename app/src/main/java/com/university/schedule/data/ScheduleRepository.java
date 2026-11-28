@@ -610,6 +610,9 @@ return getScheduleForGroupAndWeekType(group, weekType, getActiveSemesterId());
 public List<ScheduleItem> getScheduleForGroupAndWeekType(String group, String weekType, String semesterId) {
 return scheduleDao.getScheduleForGroup(group, weekType, semesterId);
 }
+public List<ScheduleItem> getScheduleForTeacherAndWeekType(String teacher, String weekType, String semesterId) {
+return scheduleDao.getScheduleForTeacher(teacher, weekType, semesterId);
+}
 public List<TransferItem> getTransfersForDate(String date) {
 return transferDao.getForDate(date);
 }
