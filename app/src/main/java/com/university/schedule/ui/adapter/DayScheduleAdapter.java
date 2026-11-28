@@ -63,6 +63,10 @@ public class DayScheduleAdapter extends RecyclerView.Adapter<RecyclerView.ViewHo
         void onRoomClicked(String rawRoom);
     }
 
+    public interface OnSubjectClickListener {
+        void onSubjectClicked(ScheduleItem item);
+    }
+
     private static final int TYPE_LESSON = 0;
     private static final int TYPE_WINDOW = 1;
 
@@ -123,6 +127,7 @@ public class DayScheduleAdapter extends RecyclerView.Adapter<RecyclerView.ViewHo
     private OnLessonLongClickListener lessonLongClickListener;
     private OnTeacherClickListener teacherClickListener;
     private OnRoomClickListener roomClickListener;
+    private OnSubjectClickListener subjectClickListener;
     private Set<String> excludedSubjects = new HashSet<>();
     private SkippedLessonsManager skippedLessonsManager;
     private AttendanceManager attendanceManager;
@@ -151,6 +156,10 @@ public class DayScheduleAdapter extends RecyclerView.Adapter<RecyclerView.ViewHo
 
     public void setOnRoomClickListener(OnRoomClickListener l) {
         this.roomClickListener = l;
+    }
+
+    public void setOnSubjectClickListener(OnSubjectClickListener l) {
+        this.subjectClickListener = l;
     }
 
     public void updateData(List<ScheduleItem> n) {
@@ -340,6 +349,17 @@ public class DayScheduleAdapter extends RecyclerView.Adapter<RecyclerView.ViewHo
         }
 
         h.tvSubject.setText(it.getSubjectName());
+        if (subjectClickListener != null && !it.isCustom()
+                && it.getSubjectName() != null && !it.getSubjectName().trim().isEmpty()) {
+            h.tvSubject.setClickable(true);
+            h.tvSubject.setOnClickListener(v -> {
+                v.performHapticFeedback(HapticFeedbackConstants.KEYBOARD_TAP);
+                subjectClickListener.onSubjectClicked(it);
+            });
+        } else {
+            h.tvSubject.setOnClickListener(null);
+            h.tvSubject.setClickable(false);
+        }
         if (h.tvCustomBadge != null) {
             if (it.isCustom()) {
                 int customColor = dark ? 0xFFA78BFA : 0xFF7C3AED;

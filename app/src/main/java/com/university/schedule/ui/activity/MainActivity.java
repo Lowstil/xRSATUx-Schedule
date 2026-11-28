@@ -66,6 +66,7 @@ import com.university.schedule.ui.dialog.LessonNoteDialog;
 import com.university.schedule.ui.dialog.MarkAttendanceDialog;
 import com.university.schedule.ui.dialog.RoomTeacherFinderDialog;
 import com.university.schedule.ui.dialog.ScheduleDiffDialog;
+import com.university.schedule.ui.dialog.SubjectHubDialog;
 import com.university.schedule.ui.glass.AmbientBackdropView;
 import com.university.schedule.ui.glass.GlassSurfaceHelper;
 import com.university.schedule.ui.view.WeekGridView;
@@ -339,6 +340,11 @@ public class MainActivity extends AppCompatActivity {
                 RoomTeacherFinderDialog.showForTeacher(this, teacherName));
         pagerAdapter.setOnRoomClickListener(rawRoom ->
                 BuildingInfoDialog.show(this, rawRoom));
+        pagerAdapter.setOnSubjectClickListener(item -> {
+            if (item != null && item.getSubjectName() != null && !item.getSubjectName().trim().isEmpty()) {
+                SubjectHubDialog.show(this, item.getSubjectName().trim(), this::navigateToDate);
+            }
+        });
         pagerAdapter.setOnSemesterCheckListener(semId -> {
             swipeRefresh.setRefreshing(true);
             refresh();
@@ -744,15 +750,25 @@ public class MainActivity extends AppCompatActivity {
         LinearLayout root = createGlassMessageDialogRoot(title, meta.toString());
         LinearLayout actions = createGlassDialogActionsRow();
 
+        TextView btnHub = createGlassDialogButton(getString(R.string.week_grid_open_subject_hub), R.color.glass_text_primary, false);
         TextView btnNote = createGlassDialogButton(getString(R.string.week_grid_open_note), R.color.glass_text_primary, false);
+        LinearLayout.LayoutParams noteLp = new LinearLayout.LayoutParams(
+                LinearLayout.LayoutParams.WRAP_CONTENT,
+                LinearLayout.LayoutParams.WRAP_CONTENT
+        );
+        noteLp.setMarginStart(dpToPx(8));
+        btnNote.setLayoutParams(noteLp);
         TextView btnJump = createGlassDialogButton(getString(R.string.week_grid_jump_to_day), R.color.glass_accent, true);
         LinearLayout.LayoutParams jumpLp = new LinearLayout.LayoutParams(
                 LinearLayout.LayoutParams.WRAP_CONTENT,
                 LinearLayout.LayoutParams.WRAP_CONTENT
         );
-        jumpLp.setMarginStart(dpToPx(10));
+        jumpLp.setMarginStart(dpToPx(8));
         btnJump.setLayoutParams(jumpLp);
 
+        if (!item.isCustom() && !title.isEmpty()) {
+            actions.addView(btnHub);
+        }
         actions.addView(btnNote);
         actions.addView(btnJump);
         root.addView(actions);
@@ -762,6 +778,10 @@ public class MainActivity extends AppCompatActivity {
                 .create();
         trackDialog(dialog);
 
+        btnHub.setOnClickListener(v -> {
+            dialog.dismiss();
+            SubjectHubDialog.show(this, title, this::navigateToDate);
+        });
         btnNote.setOnClickListener(v -> {
             dialog.dismiss();
             if (date != null) {

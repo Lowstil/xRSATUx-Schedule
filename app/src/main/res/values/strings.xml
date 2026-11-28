@@ -51,4 +51,6 @@
     <string name="week_grid_check_now">Проверить сейчас</string>
     <string name="week_grid_jump_to_day">Перейти ко дню →</string>
     <string name="week_grid_open_note">Заметка</string>
+    <string name="week_grid_open_subject_hub">Досье</string>
+    <string name="qs_tile_label">Ближайшая пара</string>
 </resources>
