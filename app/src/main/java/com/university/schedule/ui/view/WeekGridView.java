@@ -41,6 +41,7 @@ import com.university.schedule.util.DateUtils;
 import com.university.schedule.util.RoomFormatter;
 import com.university.schedule.util.ScheduleClock;
 import com.university.schedule.util.SkippedLessonsManager;
+import com.university.schedule.util.ThemeManager;
 
 import java.io.File;
 import java.time.LocalDate;
@@ -443,7 +444,7 @@ public class WeekGridView extends FrameLayout {
 
         int primaryText = ContextCompat.getColor(ctx, R.color.glass_text_primary);
         int secondaryText = ContextCompat.getColor(ctx, R.color.glass_text_secondary);
-        int accentColor = ContextCompat.getColor(ctx, R.color.glass_accent);
+        int accentColor = ThemeManager.resolveAccentColor(ctx);
         int warningColor = ContextCompat.getColor(ctx, R.color.glass_warning);
 
         for (int col = 0; col < DAYS_COUNT; col++) {
@@ -514,7 +515,7 @@ public class WeekGridView extends FrameLayout {
         String[][] weekdayTimes = Constants.getLessonTimes(1);
         int primaryText = ContextCompat.getColor(ctx, R.color.glass_text_primary);
         int secondaryText = ContextCompat.getColor(ctx, R.color.glass_text_secondary);
-        int accentColor = ContextCompat.getColor(ctx, R.color.glass_accent);
+        int accentColor = ThemeManager.resolveAccentColor(ctx);
         int warningColor = ContextCompat.getColor(ctx, R.color.glass_warning);
         int dangerColor = ContextCompat.getColor(ctx, R.color.glass_danger);
         int successColor = ContextCompat.getColor(ctx, R.color.glass_success);
@@ -881,7 +882,7 @@ public class WeekGridView extends FrameLayout {
         GlassSurfaceHelper.applyGlassCard(summaryCard, 16f, false);
         int primaryText = ContextCompat.getColor(ctx, R.color.glass_text_primary);
         int secondaryText = ContextCompat.getColor(ctx, R.color.glass_text_secondary);
-        int accentColor = ContextCompat.getColor(ctx, R.color.glass_accent);
+        int accentColor = ThemeManager.resolveAccentColor(ctx);
 
         tvSummaryMain.setTextColor(primaryText);
         tvSummarySecondary.setTextColor(secondaryText);
@@ -942,26 +943,26 @@ public class WeekGridView extends FrameLayout {
 
     private static int resolveTypeColor(@NonNull ScheduleItem item, boolean dark) {
         if (item.isCustom()) {
-            return dark ? 0xFFA78BFA : 0xFF7C3AED;
+            return dark ? 0xFFA78BFA : 0xFF6D28D9;
         }
         String type = item.getLessonType();
-        if (type == null) return dark ? 0xFF8A8E9E : 0xFF616161;
+        if (type == null) return dark ? 0xFF94A3B8 : 0xFF475569;
         String t = type.trim();
         if (t.equalsIgnoreCase(Constants.LESSON_TYPE_LECTURE)
                 || t.equalsIgnoreCase(Constants.LESSON_TYPE_ONLINE_LECTURE)) {
-            return dark ? 0xFF6C8CFF : 0xFF4361EE;
+            return dark ? 0xFF6C8CFF : 0xFF2B50D8;
         }
         if (t.equalsIgnoreCase(Constants.LESSON_TYPE_PRACTICE)
                 || t.equalsIgnoreCase(Constants.LESSON_TYPE_ONLINE_PRACTICE)) {
-            return dark ? 0xFF34D399 : 0xFF059669;
+            return dark ? 0xFF34D399 : 0xFF047857;
         }
         if (t.equalsIgnoreCase(Constants.LESSON_TYPE_LAB)) {
-            return dark ? 0xFFFBBF24 : 0xFFD97706;
+            return dark ? 0xFFFBBF24 : 0xFFB45309;
         }
         if (t.equalsIgnoreCase(Constants.LESSON_TYPE_EXAM)) {
-            return dark ? 0xFFF87171 : 0xFFDC2626;
+            return dark ? 0xFFF87171 : 0xFFC81E1E;
         }
-        return dark ? 0xFF8A8E9E : 0xFF616161;
+        return dark ? 0xFF94A3B8 : 0xFF475569;
     }
 
     private static boolean hasNoteContent(@Nullable LessonNote note) {

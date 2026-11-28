@@ -3,7 +3,6 @@ package com.university.schedule.ui.glass;
 import android.app.Dialog;
 import android.content.Context;
 import android.content.SharedPreferences;
-import android.content.res.Configuration;
 import android.graphics.Canvas;
 import android.graphics.Color;
 import android.graphics.LinearGradient;
@@ -26,6 +25,9 @@ import androidx.core.graphics.ColorUtils;
 
 import com.google.android.material.card.MaterialCardView;
 import com.university.schedule.R;
+import com.university.schedule.util.Constants;
+import com.university.schedule.util.PrefsManager;
+import com.university.schedule.util.ThemeManager;
 
 /**
  * Utility for applying Liquid Glass surfaces, 135° specular borders, soft glows,
@@ -33,36 +35,47 @@ import com.university.schedule.R;
  */
 public final class GlassSurfaceHelper {
 
-    private static final String PREFS_NAME = "schedule_prefs";
-    private static final String KEY_REDUCED_TRANSPARENCY = "reduced_transparency";
-
     private GlassSurfaceHelper() {
     }
 
     /**
      * Applies Liquid Glass styling (translucent fill, 1dp 135° specular border,
-     * rounded outline clipping, and API 28+ tinted spot shadow) to {@code view}.
+     * rounded outline clipping, and API 28+ refined spot/ambient shadow) to {@code view}.
      */
     public static void applyGlassCard(@Nullable View view, float cornerRadiusDp, boolean highlight) {
         if (view == null) return;
         Context ctx = view.getContext();
+        boolean night = ThemeManager.isNightMode(ctx);
         GradientDrawable glass = createGlassDrawable(ctx, cornerRadiusDp, true, highlight);
-        int accent = ContextCompat.getColor(ctx, R.color.glass_accent);
-        int spot = highlight
-                ? ColorUtils.setAlphaComponent(accent, 115)
-                : ColorUtils.setAlphaComponent(accent, 42);
-        int ambient = ColorUtils.setAlphaComponent(Color.BLACK, 28);
-        applyCardBackground(view, cornerRadiusDp, glass, highlight ? 8f : 4f, spot, ambient);
+        int accent = ThemeManager.resolveAccentColor(ctx);
+
+        int spot;
+        int ambient;
+        float elevationDp;
+        if (night) {
+            spot = highlight
+                    ? ColorUtils.setAlphaComponent(accent, 118)
+                    : ColorUtils.setAlphaComponent(accent, 44);
+            ambient = ColorUtils.setAlphaComponent(Color.BLACK, 34);
+            elevationDp = highlight ? 7f : 4f;
+        } else {
+            // Daylight Frost: soft cool-slate separation without harsh dark or muddy halos
+            spot = highlight
+                    ? ColorUtils.setAlphaComponent(accent, 68)
+                    : ColorUtils.setAlphaComponent(0xFF0F172A, 22);
+            ambient = ColorUtils.setAlphaComponent(0xFF0F172A, 14);
+            elevationDp = highlight ? 5f : 2.5f;
+        }
+        applyCardBackground(view, cornerRadiusDp, glass, elevationDp, spot, ambient);
     }
 
     /**
      * Applies state-aware Liquid Glass highlighting for lesson cards:
      * <ul>
      *     <li>{@code 0} = normal card</li>
-     *     <li>{@code 1} = current (LIVE) lesson with emerald/indigo-tinted frosted fill,
-     *     1.5dp specular gradient border, and soft emerald spot glow</li>
-     *     <li>{@code 2} = next (Следующая) lesson with sky-blue/indigo-tinted frosted fill,
-     *     1.5dp specular gradient border, and subtle blue spot glow</li>
+     *     <li>{@code 1} = current (LIVE) lesson with emerald-tinted frosted fill,
+     *     1.5dp specular gradient border, and soft emerald glow</li>
+     *     <li>{@code 2} = next (Следующая) lesson harmonized with the active accent color</li>
      * </ul>
      */
     public static void applyLessonStateGlass(@Nullable View view, float cornerDp, int state) {
@@ -74,9 +87,10 @@ public final class GlassSurfaceHelper {
 
         Context ctx = view.getContext();
         boolean reduced = isReducedTransparency(ctx);
-        boolean night = isNightMode(ctx);
+        boolean night = ThemeManager.isNightMode(ctx);
         int baseFill = ContextCompat.getColor(ctx,
                 reduced ? R.color.glass_surface_fallback : R.color.glass_surface_strong);
+        int activeAccent = ThemeManager.resolveAccentColor(ctx);
 
         int fillColor;
         int strokeStart;
@@ -87,39 +101,49 @@ public final class GlassSurfaceHelper {
         float elevationDp;
 
         if (state == 1) {
-            // Current (LIVE): emerald + subtle indigo frosted tint
-            int emerald = 0xFF34D399;
-            int indigo = 0xFF6C8CFF;
-            int emeraldAlpha = night ? (reduced ? 34 : 46) : (reduced ? 24 : 34);
-            int indigoAlpha = night ? 18 : 12;
+            int emerald = night ? 0xFF34D399 : 0xFF059669;
+            int emeraldAlpha = night ? (reduced ? 34 : 46) : (reduced ? 18 : 26);
+            int accentAlpha = night ? 16 : 8;
             fillColor = ColorUtils.compositeColors(
                     ColorUtils.setAlphaComponent(emerald, emeraldAlpha), baseFill);
             fillColor = ColorUtils.compositeColors(
-                    ColorUtils.setAlphaComponent(indigo, indigoAlpha), fillColor);
+                    ColorUtils.setAlphaComponent(activeAccent, accentAlpha), fillColor);
 
-            strokeStart = 0xAA34D399;
-            strokeMid = 0x406C8CFF;
-            strokeEnd = 0xAA34D399;
-            spotShadow = ColorUtils.setAlphaComponent(0xFF10B981, night ? 145 : 120);
-            ambientShadow = ColorUtils.setAlphaComponent(0xFF10B981, 46);
-            elevationDp = 8f;
+            if (night) {
+                strokeStart = 0xB334D399;
+                strokeMid = ColorUtils.setAlphaComponent(activeAccent, 68);
+                strokeEnd = 0xAA34D399;
+                spotShadow = ColorUtils.setAlphaComponent(0xFF10B981, 140);
+                ambientShadow = ColorUtils.setAlphaComponent(0xFF10B981, 44);
+                elevationDp = 8f;
+            } else {
+                strokeStart = 0xE6FFFFFF;
+                strokeMid = 0x6610B981;
+                strokeEnd = 0x99059669;
+                spotShadow = ColorUtils.setAlphaComponent(0xFF059669, 72);
+                ambientShadow = ColorUtils.setAlphaComponent(0xFF0F172A, 16);
+                elevationDp = 5.5f;
+            }
         } else {
-            // Next (Следующая): sky-blue + subtle indigo frosted tint
-            int sky = 0xFF60A5FA;
-            int indigo = 0xFF818CF8;
-            int skyAlpha = night ? (reduced ? 30 : 40) : (reduced ? 22 : 30);
-            int indigoAlpha = night ? 14 : 10;
+            int accentAlpha = night ? (reduced ? 30 : 40) : (reduced ? 16 : 24);
             fillColor = ColorUtils.compositeColors(
-                    ColorUtils.setAlphaComponent(sky, skyAlpha), baseFill);
-            fillColor = ColorUtils.compositeColors(
-                    ColorUtils.setAlphaComponent(indigo, indigoAlpha), fillColor);
+                    ColorUtils.setAlphaComponent(activeAccent, accentAlpha), baseFill);
 
-            strokeStart = 0x9960A5FA;
-            strokeMid = 0x33818CF8;
-            strokeEnd = 0x8060A5FA;
-            spotShadow = ColorUtils.setAlphaComponent(0xFF3B82F6, night ? 120 : 96);
-            ambientShadow = ColorUtils.setAlphaComponent(0xFF3B82F6, 36);
-            elevationDp = 6f;
+            if (night) {
+                strokeStart = ColorUtils.setAlphaComponent(activeAccent, 160);
+                strokeMid = ColorUtils.setAlphaComponent(activeAccent, 56);
+                strokeEnd = ColorUtils.setAlphaComponent(activeAccent, 130);
+                spotShadow = ColorUtils.setAlphaComponent(activeAccent, 115);
+                ambientShadow = ColorUtils.setAlphaComponent(activeAccent, 36);
+                elevationDp = 6f;
+            } else {
+                strokeStart = 0xE6FFFFFF;
+                strokeMid = ColorUtils.setAlphaComponent(activeAccent, 72);
+                strokeEnd = ColorUtils.setAlphaComponent(activeAccent, 128);
+                spotShadow = ColorUtils.setAlphaComponent(activeAccent, 64);
+                ambientShadow = ColorUtils.setAlphaComponent(0xFF0F172A, 14);
+                elevationDp = 4.5f;
+            }
         }
 
         GradientDrawable glass = new SpecularGlassDrawable(
@@ -164,7 +188,7 @@ public final class GlassSurfaceHelper {
     }
 
     /**
-     * Configures a {@link Dialog} with a transparent window, 0.45f dim,
+     * Configures a {@link Dialog} with a transparent window, subtle dim,
      * API 31+ cross-window background/behind blur (when enabled by system),
      * and 28dp Liquid Glass styling on {@code rootCard}.
      */
@@ -176,7 +200,8 @@ public final class GlassSurfaceHelper {
                 window.addFlags(WindowManager.LayoutParams.FLAG_DIM_BEHIND);
 
                 WindowManager.LayoutParams lp = window.getAttributes();
-                lp.dimAmount = 0.45f;
+                boolean night = ThemeManager.isNightMode(dialog.getContext());
+                lp.dimAmount = night ? 0.48f : 0.28f;
 
                 if (Build.VERSION.SDK_INT >= Build.VERSION_CODES.S) {
                     WindowManager wm = (WindowManager) dialog.getContext()
@@ -200,8 +225,7 @@ public final class GlassSurfaceHelper {
 
     /**
      * Creates a {@link GradientDrawable} with a translucent Liquid Glass fill and
-     * a 1dp 135° specular border gradient ({@code glass_stroke_start} →
-     * {@code glass_stroke_mid} → {@code glass_stroke_end}).
+     * a 1dp 135° specular border gradient.
      */
     @NonNull
     public static GradientDrawable createGlassDrawable(
@@ -211,6 +235,7 @@ public final class GlassSurfaceHelper {
             boolean highlight) {
 
         boolean reduced = isReducedTransparency(ctx);
+        boolean night = ThemeManager.isNightMode(ctx);
         int fillColor;
         if (reduced) {
             fillColor = ContextCompat.getColor(ctx, R.color.glass_surface_fallback);
@@ -220,10 +245,11 @@ public final class GlassSurfaceHelper {
             fillColor = ContextCompat.getColor(ctx, R.color.glass_surface);
         }
 
+        int accent = ThemeManager.resolveAccentColor(ctx);
         if (highlight) {
-            int accent = ContextCompat.getColor(ctx, R.color.glass_accent);
+            int tintAlpha = night ? (reduced ? 30 : 42) : (reduced ? 18 : 26);
             fillColor = ColorUtils.compositeColors(
-                    ColorUtils.setAlphaComponent(accent, reduced ? 28 : 38),
+                    ColorUtils.setAlphaComponent(accent, tintAlpha),
                     fillColor
             );
         }
@@ -232,22 +258,22 @@ public final class GlassSurfaceHelper {
         int strokeMid = ContextCompat.getColor(ctx, R.color.glass_stroke_mid);
         int strokeEnd = ContextCompat.getColor(ctx, R.color.glass_stroke_end);
 
-        if (!isNightMode(ctx) && !highlight) {
-            // Crisp top-left white specular glint fading into cool-slate rim in Light mode
-            strokeStart = 0xCCFFFFFF;
-            strokeEnd = 0x5994A3B8;
-        }
-
         if (highlight) {
-            int accent = ContextCompat.getColor(ctx, R.color.glass_accent);
-            strokeStart = ColorUtils.compositeColors(
-                    ColorUtils.setAlphaComponent(accent, 130),
-                    strokeStart
-            );
+            if (night) {
+                strokeStart = ColorUtils.compositeColors(
+                        ColorUtils.setAlphaComponent(accent, 140),
+                        strokeStart
+                );
+                strokeEnd = ColorUtils.setAlphaComponent(accent, 96);
+            } else {
+                strokeStart = 0xE6FFFFFF;
+                strokeMid = ColorUtils.setAlphaComponent(accent, 64);
+                strokeEnd = ColorUtils.setAlphaComponent(accent, 118);
+            }
         }
 
         float cornerPx = dpToPx(ctx, cornerRadiusDp);
-        float strokePx = dpToPx(ctx, 1f);
+        float strokePx = dpToPx(ctx, highlight ? 1.25f : 1f);
 
         return new SpecularGlassDrawable(
                 fillColor,
@@ -260,13 +286,9 @@ public final class GlassSurfaceHelper {
     }
 
     private static boolean isReducedTransparency(@NonNull Context ctx) {
-        SharedPreferences prefs = ctx.getSharedPreferences(PREFS_NAME, Context.MODE_PRIVATE);
-        return prefs.getBoolean(KEY_REDUCED_TRANSPARENCY, false);
-    }
-
-    private static boolean isNightMode(@NonNull Context ctx) {
-        return (ctx.getResources().getConfiguration().uiMode & Configuration.UI_MODE_NIGHT_MASK)
-                == Configuration.UI_MODE_NIGHT_YES;
+        SharedPreferences prefs = ctx.getApplicationContext()
+                .getSharedPreferences(Constants.PREFS_NAME, Context.MODE_PRIVATE);
+        return prefs.getBoolean(PrefsManager.PREF_REDUCED_TRANSPARENCY, false);
     }
 
     private static float dpToPx(@NonNull Context ctx, float dp) {

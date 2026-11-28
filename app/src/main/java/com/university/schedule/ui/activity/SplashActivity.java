@@ -12,6 +12,7 @@ import com.university.schedule.util.AppError;
 import com.university.schedule.util.AppShortcutsHelper;
 import com.university.schedule.util.EdgeToEdgeCompat;
 import com.university.schedule.util.PrefsManager;
+import com.university.schedule.util.ThemeManager;
 
 import java.util.concurrent.ExecutorService;
 import java.util.concurrent.Executors;
@@ -26,6 +27,7 @@ public class SplashActivity extends AppCompatActivity {
 
     @Override
     protected void onCreate(Bundle s) {
+        ThemeManager.applyDynamicColorsIfEnabled(this);
         super.onCreate(s);
         EdgeToEdgeCompat.enableEdgeToEdge(this);
         setContentView(R.layout.activity_splash);
