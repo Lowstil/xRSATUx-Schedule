@@ -48,10 +48,12 @@ import com.university.schedule.notification.ReminderScheduler;
 import com.university.schedule.ui.dialog.BellScheduleDialog;
 import com.university.schedule.ui.dialog.RoomTeacherFinderDialog;
 import com.university.schedule.ui.dialog.ScheduleDiffDialog;
+import com.university.schedule.ui.dialog.UpdateAvailableDialog;
 import com.university.schedule.ui.glass.AmbientBackdropView;
 import com.university.schedule.ui.glass.GlassPreset;
 import com.university.schedule.ui.glass.GlassSurfaceHelper;
 import com.university.schedule.util.AppError;
+import com.university.schedule.util.AppUpdateManager;
 import com.university.schedule.util.BackupManager;
 import com.university.schedule.util.DateUtils;
 import com.university.schedule.util.EdgeToEdgeCompat;
@@ -152,6 +154,10 @@ public class SettingsActivity extends AppCompatActivity {
         if (tvAboutVersion != null) {
             tvAboutVersion.setText("Версия: v" + BuildConfig.VERSION_NAME);
         }
+        MaterialButton btnCheckUpdates = findViewById(R.id.btnCheckUpdates);
+        if (btnCheckUpdates != null) {
+            btnCheckUpdates.setOnClickListener(v -> checkUpdatesManually(btnCheckUpdates));
+        }
         View btnAboutReleases = findViewById(R.id.btnAboutReleases);
         if (btnAboutReleases != null) {
             btnAboutReleases.setOnClickListener(v -> {
@@ -162,6 +168,14 @@ public class SettingsActivity extends AppCompatActivity {
                 } catch (Exception e) {
                     Toast.makeText(this, "Не удалось открыть браузер", Toast.LENGTH_SHORT).show();
                 }
+            });
+        }
+        View btnReplayOnboarding = findViewById(R.id.btnReplayOnboarding);
+        if (btnReplayOnboarding != null) {
+            btnReplayOnboarding.setOnClickListener(v -> {
+                Intent intent = new Intent(this, OnboardingActivity.class);
+                intent.putExtra(OnboardingActivity.EXTRA_REPLAY, true);
+                startActivity(intent);
             });
         }
 
@@ -779,6 +793,37 @@ public class SettingsActivity extends AppCompatActivity {
     private void updateExcludedDialogCount(TextView tvCount, int selectedCount, int totalCount) {
         if (tvCount == null) return;
         tvCount.setText("Выбрано: " + selectedCount + " из " + totalCount);
+    }
+
+    private void checkUpdatesManually(MaterialButton btnCheckUpdates) {
+        btnCheckUpdates.setEnabled(false);
+        btnCheckUpdates.setText(R.string.update_checking);
+        AppUpdateManager.checkForUpdate(this, true, new AppUpdateManager.CheckCallback() {
+            @Override
+            public void onUpdateAvailable(@androidx.annotation.NonNull AppUpdateManager.ReleaseInfo release) {
+                if (isFinishing() || isDestroyed()) return;
+                btnCheckUpdates.setEnabled(true);
+                btnCheckUpdates.setText(R.string.update_check_button);
+                AlertDialog dialog = UpdateAvailableDialog.show(SettingsActivity.this, release);
+                trackDialog(dialog);
+            }
+
+            @Override
+            public void onUpToDate() {
+                if (isFinishing() || isDestroyed()) return;
+                btnCheckUpdates.setEnabled(true);
+                btnCheckUpdates.setText(R.string.update_check_button);
+                Toast.makeText(SettingsActivity.this, R.string.update_up_to_date, Toast.LENGTH_SHORT).show();
+            }
+
+            @Override
+            public void onError(@androidx.annotation.NonNull String message) {
+                if (isFinishing() || isDestroyed()) return;
+                btnCheckUpdates.setEnabled(true);
+                btnCheckUpdates.setText(R.string.update_check_button);
+                Toast.makeText(SettingsActivity.this, message, Toast.LENGTH_LONG).show();
+            }
+        });
     }
 
     private void trackDialog(Dialog dialog) {

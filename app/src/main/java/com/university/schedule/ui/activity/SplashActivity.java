@@ -40,7 +40,9 @@ public class SplashActivity extends AppCompatActivity {
         PrefsManager p = new PrefsManager(this);
         ScheduleRepository r = ScheduleRepository.getInstance(this);
         final Class<?> target;
-        if (p.hasSelection() && r.hasScheduleData()) {
+        if (!p.isOnboardingCompleted() && !p.hasSelection()) {
+            target = OnboardingActivity.class;
+        } else if (p.hasSelection() && r.hasScheduleData()) {
             target = MainActivity.class;
         } else if (p.hasSelection()) {
             target = r.loadFromCache() ? MainActivity.class : SelectionActivity.class;

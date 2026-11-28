@@ -58,4 +58,32 @@
     <string name="week_grid_open_note">Заметка</string>
     <string name="week_grid_open_subject_hub">Досье</string>
     <string name="qs_tile_label">Ближайшая пара</string>
+
+    <!-- In-App Updater -->
+    <string name="update_check_button">Проверить обновления</string>
+    <string name="update_checking">Проверка обновлений…</string>
+    <string name="update_available_title">Доступно обновление</string>
+    <string name="update_download_install">Скачать и установить</string>
+    <string name="update_later">Позже</string>
+    <string name="update_skip_version">Пропустить версию</string>
+    <string name="update_up_to_date">У вас установлена последняя версия</string>
+    <string name="update_download_started">Загрузка обновления…</string>
+    <string name="update_download_failed">Не удалось скачать обновление</string>
+    <string name="update_changelog_empty">Исправления ошибок и улучшения стабильности.</string>
+
+    <!-- Onboarding -->
+    <string name="onboarding_replay_button">Показать обучение снова</string>
+    <string name="onboarding_skip">Пропустить</string>
+    <string name="onboarding_back">Назад</string>
+    <string name="onboarding_next">Далее</string>
+    <string name="onboarding_finish">Готово</string>
+    <string name="onboarding_welcome_title">Добро пожаловать в Расписание РГАТУ</string>
+    <string name="onboarding_welcome_subtitle">Выберите свою группу или преподавателя, чтобы сразу открыть расписание</string>
+    <string name="onboarding_open_full_selection">Открыть полный список</string>
+    <string name="onboarding_notif_title">Уведомления и автосинхронизация</string>
+    <string name="onboarding_notif_subtitle">Настройте напоминания и фоновую проверку изменений расписания</string>
+    <string name="onboarding_grant_notifications">Разрешить уведомления</string>
+    <string name="onboarding_notifications_granted">✓ Разрешение на уведомления выдано</string>
+    <string name="onboarding_gestures_title">Фишки и жесты</string>
+    <string name="onboarding_gestures_subtitle">Быстрая навигация и полезные действия каждый день</string>
 </resources>

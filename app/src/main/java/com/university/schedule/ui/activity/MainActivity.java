@@ -67,11 +67,13 @@ import com.university.schedule.ui.dialog.MarkAttendanceDialog;
 import com.university.schedule.ui.dialog.RoomTeacherFinderDialog;
 import com.university.schedule.ui.dialog.ScheduleDiffDialog;
 import com.university.schedule.ui.dialog.SubjectHubDialog;
+import com.university.schedule.ui.dialog.UpdateAvailableDialog;
 import com.university.schedule.ui.glass.AmbientBackdropView;
 import com.university.schedule.ui.glass.GlassSurfaceHelper;
 import com.university.schedule.ui.view.WeekGridView;
 import com.university.schedule.util.AppError;
 import com.university.schedule.util.AppShortcutsHelper;
+import com.university.schedule.util.AppUpdateManager;
 import com.university.schedule.util.AttendanceManager;
 import com.university.schedule.util.Constants;
 import com.university.schedule.util.DateUtils;
@@ -498,6 +500,7 @@ public class MainActivity extends AppCompatActivity {
         updateFavoritesBar();
         AppShortcutsHelper.syncDynamicShortcutsAsync(this);
         loadWeek();
+        checkForAppUpdateSilently();
 
         if (s == null && AppShortcutsHelper.hasShortcutRequest(getIntent())) {
             final Intent launchIntent = getIntent();
@@ -1908,6 +1911,25 @@ public class MainActivity extends AppCompatActivity {
             return true;
         }
         return false;
+    }
+
+    private void checkForAppUpdateSilently() {
+        AppUpdateManager.checkForUpdate(this, false, new AppUpdateManager.CheckCallback() {
+            @Override
+            public void onUpdateAvailable(@NonNull AppUpdateManager.ReleaseInfo release) {
+                if (isFinishing() || isDestroyed()) return;
+                AlertDialog dialog = UpdateAvailableDialog.show(MainActivity.this, release);
+                trackDialog(dialog);
+            }
+
+            @Override
+            public void onUpToDate() {
+            }
+
+            @Override
+            public void onError(@NonNull String message) {
+            }
+        });
     }
 
     private void trackDialog(Dialog dialog) {
