@@ -349,6 +349,18 @@ public final class GlassSurfaceHelper {
         );
 
         if (view instanceof MaterialButton mb) {
+            if (mb.getParent() instanceof MaterialButtonToggleGroup) {
+                mb.setBackgroundTintList(ColorStateList.valueOf(fillColor));
+                mb.setStrokeColor(ColorStateList.valueOf(strokeEnd));
+                mb.setStrokeWidth(Math.max(1, Math.round(dpToPx(ctx, 1f))));
+                mb.setRippleColor(ColorStateList.valueOf(rippleColor));
+                mb.setElevation(0f);
+                mb.setStateListAnimator(null);
+                mb.setAllCaps(false);
+                mb.setTextColor(contentColor);
+                mb.setIconTint(ColorStateList.valueOf(contentColor));
+                return;
+            }
             mb.setBackgroundTintList(null);
             mb.setStrokeWidth(0);
             mb.setElevation(0f);
@@ -441,21 +453,18 @@ public final class GlassSurfaceHelper {
                 textColor = night ? textSecondary : textPrimary;
             }
 
-            Drawable bg = createGlassRippleDrawable(
-                    ctx, 999f, false,
-                    fillColor, strokeStart, strokeMid, strokeEnd,
-                    ColorUtils.setAlphaComponent(accent, night ? 52 : 36)
-            );
-            mb.setBackgroundTintList(null);
-            mb.setStrokeWidth(0);
+            int strokePx = Math.max(1, Math.round(dpToPx(ctx, 1f)));
+            int rippleColor = ColorUtils.setAlphaComponent(accent, night ? 52 : 36);
+            mb.setBackgroundTintList(ColorStateList.valueOf(fillColor));
+            mb.setStrokeColor(ColorStateList.valueOf(strokeEnd));
+            mb.setStrokeWidth(strokePx);
+            mb.setRippleColor(ColorStateList.valueOf(rippleColor));
             mb.setElevation(0f);
             mb.setStateListAnimator(null);
             mb.setAllCaps(false);
-            mb.setBackground(bg);
             mb.setTextColor(textColor);
+            mb.setIconTint(ColorStateList.valueOf(textColor));
             mb.setTypeface(null, checked ? Typeface.BOLD : Typeface.NORMAL);
-            mb.setOutlineProvider(ViewOutlineProvider.BACKGROUND);
-            mb.setClipToOutline(true);
         }
     }
 
