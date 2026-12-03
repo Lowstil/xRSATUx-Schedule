@@ -87,6 +87,8 @@ public class AttendanceDialog {
 
         ImageButton btnCloseHeader = dialogView.findViewById(R.id.btnCloseAttendanceHeader);
         MaterialButton btnClose = dialogView.findViewById(R.id.btnCloseAttendance);
+        GlassSurfaceHelper.applyGlassButton(btnCloseHeader, GlassSurfaceHelper.ButtonVariant.ICON);
+        GlassSurfaceHelper.applyGlassButton(btnClose, GlassSurfaceHelper.ButtonVariant.SECONDARY);
 
         CircularProgressRingView ringOverall = dialogView.findViewById(R.id.ringOverallAttendance);
         ringOverall.setStrokeWidthDp(9.5f);

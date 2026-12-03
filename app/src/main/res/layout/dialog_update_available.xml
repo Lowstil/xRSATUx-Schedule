@@ -44,9 +44,9 @@
 
         <ImageButton
             android:id="@+id/btnCloseUpdateDialog"
-            android:layout_width="34dp"
-            android:layout_height="34dp"
-            android:background="?attr/selectableItemBackgroundBorderless"
+            style="@style/Widget.UniSchedule.Button.Icon"
+            android:layout_width="40dp"
+            android:layout_height="40dp"
             android:contentDescription="Закрыть"
             android:src="@drawable/ic_close"
             app:tint="@color/glass_text_secondary" />
@@ -94,7 +94,7 @@
 
     <com.google.android.material.button.MaterialButton
         android:id="@+id/btnUpdateDownload"
-        style="@style/Widget.UniSchedule.Button.Pill"
+        style="@style/Widget.UniSchedule.Button.Primary"
         android:layout_width="match_parent"
         android:layout_height="wrap_content"
         android:layout_marginTop="16dp"
@@ -108,7 +108,7 @@
 
         <com.google.android.material.button.MaterialButton
             android:id="@+id/btnUpdateLater"
-            style="@style/Widget.UniSchedule.Button.Pill.Glass"
+            style="@style/Widget.UniSchedule.Button.Secondary"
             android:layout_width="0dp"
             android:layout_height="wrap_content"
             android:layout_marginEnd="6dp"
@@ -118,13 +118,12 @@
 
         <com.google.android.material.button.MaterialButton
             android:id="@+id/btnUpdateSkip"
-            style="@style/Widget.UniSchedule.Button.Pill.Glass"
+            style="@style/Widget.UniSchedule.Button.Ghost"
             android:layout_width="0dp"
             android:layout_height="wrap_content"
             android:layout_marginStart="6dp"
             android:layout_weight="1"
             android:text="@string/update_skip_version"
-            android:textColor="@color/glass_text_secondary"
             android:textSize="13sp" />
     </LinearLayout>
 </LinearLayout>

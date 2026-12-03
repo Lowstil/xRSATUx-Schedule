@@ -2,7 +2,9 @@ package com.university.schedule.ui.glass;
 
 import android.app.Dialog;
 import android.content.Context;
+import android.content.DialogInterface;
 import android.content.SharedPreferences;
+import android.content.res.ColorStateList;
 import android.graphics.Canvas;
 import android.graphics.Color;
 import android.graphics.LinearGradient;
@@ -10,19 +12,29 @@ import android.graphics.Paint;
 import android.graphics.Rect;
 import android.graphics.RectF;
 import android.graphics.Shader;
+import android.graphics.Typeface;
 import android.graphics.drawable.ColorDrawable;
+import android.graphics.drawable.Drawable;
 import android.graphics.drawable.GradientDrawable;
+import android.graphics.drawable.RippleDrawable;
 import android.os.Build;
 import android.view.View;
+import android.view.ViewGroup;
 import android.view.ViewOutlineProvider;
 import android.view.Window;
 import android.view.WindowManager;
+import android.widget.Button;
+import android.widget.ImageButton;
+import android.widget.TextView;
 
 import androidx.annotation.NonNull;
 import androidx.annotation.Nullable;
+import androidx.appcompat.app.AlertDialog;
 import androidx.core.content.ContextCompat;
 import androidx.core.graphics.ColorUtils;
 
+import com.google.android.material.button.MaterialButton;
+import com.google.android.material.button.MaterialButtonToggleGroup;
 import com.google.android.material.card.MaterialCardView;
 import com.university.schedule.R;
 import com.university.schedule.util.Constants;
@@ -221,6 +233,283 @@ public final class GlassSurfaceHelper {
         if (rootCard != null) {
             applyGlassCard(rootCard, 28f, false);
         }
+
+        if (dialog instanceof AlertDialog alertDialog) {
+            styleAlertDialogButtons(alertDialog);
+        }
+    }
+
+    /**
+     * Liquid Glass button variants for unified styling across XML, programmatic buttons,
+     * toggle groups, icon buttons, and AlertDialog action bars.
+     */
+    public enum ButtonVariant {
+        /** Translucent tinted accent glass capsule with 1dp specular border and high-contrast text. */
+        PRIMARY,
+        /** Frosted neutral translucent glass capsule with 1dp 135° specular border. */
+        SECONDARY,
+        /** Subtle frosted red-tinted glass capsule for destructive actions (Delete / Clear / Reset). */
+        DANGER,
+        /** Subtle low-emphasis frosted glass pill (Skip / Later / Neutral). */
+        GHOST,
+        /** Circular frosted glass icon button (Close / Nav / Action icons). */
+        ICON
+    }
+
+    /**
+     * Applies unified Liquid Glass styling to any button, TextView pill, or ImageButton,
+     * dynamically adapting to Light/Dark theme, active GlassPreset / Material You accent,
+     * and Reduced Transparency mode.
+     */
+    public static void applyGlassButton(@Nullable View view, @NonNull ButtonVariant variant) {
+        if (view == null) return;
+        Context ctx = view.getContext();
+        boolean night = ThemeManager.isNightMode(ctx);
+        boolean reduced = isReducedTransparency(ctx);
+        int accent = ThemeManager.resolveAccentColor(ctx);
+        int danger = ContextCompat.getColor(ctx, R.color.glass_danger);
+
+        int fillColor;
+        int strokeStart;
+        int strokeMid;
+        int strokeEnd;
+        int rippleColor;
+        int contentColor;
+        float cornerDp = 999f;
+        float elevationDp;
+        int spotShadow;
+        int ambientShadow;
+
+        switch (variant) {
+            case PRIMARY: {
+                int alpha = reduced ? 245 : (night ? 214 : 224);
+                fillColor = ColorUtils.setAlphaComponent(accent, alpha);
+                strokeStart = night ? 0x99FFFFFF : 0xD9FFFFFF;
+                strokeMid = ColorUtils.setAlphaComponent(accent, night ? 140 : 96);
+                strokeEnd = night ? 0x4DFFFFFF : 0x80FFFFFF;
+                rippleColor = 0x40FFFFFF;
+                contentColor = ColorUtils.calculateLuminance(accent) > 0.62
+                        ? 0xFF0F172A
+                        : Color.WHITE;
+                elevationDp = night ? 3.5f : 2.5f;
+                spotShadow = ColorUtils.setAlphaComponent(accent, night ? 112 : 76);
+                ambientShadow = ColorUtils.setAlphaComponent(Color.BLACK, night ? 36 : 16);
+                break;
+            }
+            case DANGER: {
+                int baseFill = ContextCompat.getColor(ctx,
+                        reduced ? R.color.glass_surface_fallback : R.color.glass_capsule);
+                int tintAlpha = night ? (reduced ? 48 : 64) : (reduced ? 24 : 38);
+                fillColor = ColorUtils.compositeColors(
+                        ColorUtils.setAlphaComponent(danger, tintAlpha), baseFill);
+                strokeStart = night ? 0x80FFFFFF : 0xD9FFFFFF;
+                strokeMid = ColorUtils.setAlphaComponent(danger, night ? 90 : 72);
+                strokeEnd = ColorUtils.setAlphaComponent(danger, night ? 150 : 128);
+                rippleColor = ColorUtils.setAlphaComponent(danger, night ? 64 : 46);
+                contentColor = danger;
+                elevationDp = night ? 2f : 1.5f;
+                spotShadow = ColorUtils.setAlphaComponent(danger, night ? 80 : 48);
+                ambientShadow = ColorUtils.setAlphaComponent(Color.BLACK, night ? 28 : 12);
+                break;
+            }
+            case GHOST: {
+                int baseFill = ContextCompat.getColor(ctx,
+                        reduced ? R.color.glass_surface_fallback : R.color.glass_btn_ghost_fill);
+                fillColor = baseFill;
+                strokeStart = ContextCompat.getColor(ctx, R.color.glass_stroke_start);
+                strokeMid = ContextCompat.getColor(ctx, R.color.glass_stroke_mid);
+                strokeEnd = ContextCompat.getColor(ctx, R.color.glass_btn_ghost_stroke);
+                rippleColor = ColorUtils.setAlphaComponent(accent, night ? 48 : 34);
+                contentColor = ContextCompat.getColor(ctx, R.color.glass_text_secondary);
+                elevationDp = 0f;
+                spotShadow = Color.TRANSPARENT;
+                ambientShadow = Color.TRANSPARENT;
+                break;
+            }
+            case ICON:
+            case SECONDARY:
+            default: {
+                fillColor = ContextCompat.getColor(ctx,
+                        reduced ? R.color.glass_surface_fallback : R.color.glass_capsule);
+                strokeStart = ContextCompat.getColor(ctx, R.color.glass_stroke_start);
+                strokeMid = ContextCompat.getColor(ctx, R.color.glass_stroke_mid);
+                strokeEnd = ContextCompat.getColor(ctx, R.color.glass_stroke_end);
+                rippleColor = ColorUtils.setAlphaComponent(accent, night ? 52 : 36);
+                contentColor = ContextCompat.getColor(ctx, R.color.glass_text_primary);
+                elevationDp = night ? 2f : 1.5f;
+                spotShadow = ColorUtils.setAlphaComponent(0xFF0F172A, night ? 40 : 18);
+                ambientShadow = ColorUtils.setAlphaComponent(0xFF0F172A, night ? 24 : 10);
+                break;
+            }
+        }
+
+        Drawable bg = createGlassRippleDrawable(
+                ctx, cornerDp, variant == ButtonVariant.ICON,
+                fillColor, strokeStart, strokeMid, strokeEnd, rippleColor
+        );
+
+        if (view instanceof MaterialButton mb) {
+            mb.setBackgroundTintList(null);
+            mb.setStrokeWidth(0);
+            mb.setElevation(0f);
+            mb.setStateListAnimator(null);
+            mb.setAllCaps(false);
+            mb.setBackground(bg);
+            mb.setTextColor(contentColor);
+            mb.setIconTint(ColorStateList.valueOf(contentColor));
+            if (variant == ButtonVariant.PRIMARY || variant == ButtonVariant.DANGER) {
+                mb.setTypeface(mb.getTypeface(), Typeface.BOLD);
+            }
+        } else if (view instanceof ImageButton ib) {
+            ib.setBackgroundTintList(null);
+            ib.setStateListAnimator(null);
+            ib.setBackground(bg);
+        } else {
+            view.setBackgroundTintList(null);
+            view.setStateListAnimator(null);
+            view.setBackground(bg);
+            if (view instanceof TextView tv) {
+                tv.setTextColor(contentColor);
+                if (variant == ButtonVariant.PRIMARY || variant == ButtonVariant.DANGER) {
+                    tv.setTypeface(tv.getTypeface(), Typeface.BOLD);
+                }
+            }
+        }
+
+        view.setElevation(dpToPx(ctx, elevationDp));
+        view.setOutlineProvider(ViewOutlineProvider.BACKGROUND);
+        view.setClipToOutline(true);
+        if (Build.VERSION.SDK_INT >= Build.VERSION_CODES.P) {
+            view.setOutlineSpotShadowColor(spotShadow);
+            view.setOutlineAmbientShadowColor(ambientShadow);
+        }
+    }
+
+    /**
+     * Styles every {@link MaterialButton} inside a {@link MaterialButtonToggleGroup}
+     * with Liquid Glass checked/unchecked states and attaches a listener so toggling
+     * stays in sync with Light/Dark mode, active GlassPreset / Material You accent,
+     * and Reduced Transparency.
+     */
+    public static void applyGlassToggleGroup(@Nullable MaterialButtonToggleGroup group) {
+        if (group == null) return;
+        styleToggleGroupChildren(group);
+        Object tag = group.getTag(R.id.tag_glass_toggle_attached);
+        if (!Boolean.TRUE.equals(tag)) {
+            group.setTag(R.id.tag_glass_toggle_attached, Boolean.TRUE);
+            group.addOnButtonCheckedListener((g, checkedId, isChecked) -> styleToggleGroupChildren(g));
+        }
+    }
+
+    private static void styleToggleGroupChildren(@NonNull MaterialButtonToggleGroup group) {
+        Context ctx = group.getContext();
+        boolean night = ThemeManager.isNightMode(ctx);
+        boolean reduced = isReducedTransparency(ctx);
+        int accent = ThemeManager.resolveAccentColor(ctx);
+        int textPrimary = ContextCompat.getColor(ctx, R.color.glass_text_primary);
+        int textSecondary = ContextCompat.getColor(ctx, R.color.glass_text_secondary);
+        int baseFill = ContextCompat.getColor(ctx,
+                reduced ? R.color.glass_surface_fallback : R.color.glass_capsule);
+        int ghostFill = ContextCompat.getColor(ctx,
+                reduced ? R.color.glass_surface_fallback : R.color.glass_btn_ghost_fill);
+
+        int count = group.getChildCount();
+        for (int i = 0; i < count; i++) {
+            View child = group.getChildAt(i);
+            if (!(child instanceof MaterialButton mb)) continue;
+            boolean checked = mb.isChecked();
+
+            int fillColor;
+            int strokeStart;
+            int strokeMid;
+            int strokeEnd;
+            int textColor;
+
+            if (checked) {
+                int tintAlpha = night ? (reduced ? 56 : 74) : (reduced ? 30 : 44);
+                fillColor = ColorUtils.compositeColors(
+                        ColorUtils.setAlphaComponent(accent, tintAlpha), baseFill);
+                strokeStart = night ? ColorUtils.setAlphaComponent(accent, 180) : 0xE6FFFFFF;
+                strokeMid = ColorUtils.setAlphaComponent(accent, night ? 96 : 80);
+                strokeEnd = ColorUtils.setAlphaComponent(accent, night ? 156 : 148);
+                textColor = accent;
+            } else {
+                fillColor = ghostFill;
+                strokeStart = ContextCompat.getColor(ctx, R.color.glass_stroke_start);
+                strokeMid = ContextCompat.getColor(ctx, R.color.glass_stroke_mid);
+                strokeEnd = ContextCompat.getColor(ctx, R.color.glass_btn_ghost_stroke);
+                textColor = night ? textSecondary : textPrimary;
+            }
+
+            Drawable bg = createGlassRippleDrawable(
+                    ctx, 999f, false,
+                    fillColor, strokeStart, strokeMid, strokeEnd,
+                    ColorUtils.setAlphaComponent(accent, night ? 52 : 36)
+            );
+            mb.setBackgroundTintList(null);
+            mb.setStrokeWidth(0);
+            mb.setElevation(0f);
+            mb.setStateListAnimator(null);
+            mb.setAllCaps(false);
+            mb.setBackground(bg);
+            mb.setTextColor(textColor);
+            mb.setTypeface(null, checked ? Typeface.BOLD : Typeface.NORMAL);
+            mb.setOutlineProvider(ViewOutlineProvider.BACKGROUND);
+            mb.setClipToOutline(true);
+        }
+    }
+
+    /**
+     * Styles standard {@link AlertDialog} action bar buttons (Positive / Negative / Neutral)
+     * with Liquid Glass capsules. Safe to call after {@code dialog.show()}.
+     */
+    public static void styleAlertDialogButtons(@Nullable AlertDialog dialog) {
+        if (dialog == null) return;
+        styleSingleDialogButton(dialog.getButton(DialogInterface.BUTTON_POSITIVE), ButtonVariant.PRIMARY);
+        styleSingleDialogButton(dialog.getButton(DialogInterface.BUTTON_NEGATIVE), ButtonVariant.SECONDARY);
+        styleSingleDialogButton(dialog.getButton(DialogInterface.BUTTON_NEUTRAL), ButtonVariant.GHOST);
+    }
+
+    private static void styleSingleDialogButton(@Nullable Button btn, @NonNull ButtonVariant variant) {
+        if (btn == null || btn.getVisibility() != View.VISIBLE) return;
+        Context ctx = btn.getContext();
+        int padH = Math.round(dpToPx(ctx, 16f));
+        int padV = Math.round(dpToPx(ctx, 10f));
+        btn.setPadding(padH, padV, padH, padV);
+        btn.setMinHeight(Math.round(dpToPx(ctx, 42f)));
+        ViewGroup.LayoutParams lp = btn.getLayoutParams();
+        if (lp instanceof ViewGroup.MarginLayoutParams mlp) {
+            int margin = Math.round(dpToPx(ctx, 4f));
+            mlp.setMarginStart(margin);
+            mlp.setMarginEnd(margin);
+            btn.setLayoutParams(mlp);
+        }
+        applyGlassButton(btn, variant);
+    }
+
+    @NonNull
+    private static Drawable createGlassRippleDrawable(
+            @NonNull Context ctx,
+            float cornerRadiusDp,
+            boolean oval,
+            int fillColor,
+            int strokeStart,
+            int strokeMid,
+            int strokeEnd,
+            int rippleColor) {
+        float cornerPx = dpToPx(ctx, cornerRadiusDp);
+        float strokePx = dpToPx(ctx, 1f);
+
+        SpecularGlassDrawable content = new SpecularGlassDrawable(
+                fillColor, cornerPx, strokePx, strokeStart, strokeMid, strokeEnd, oval
+        );
+        GradientDrawable mask = new GradientDrawable();
+        mask.setShape(oval ? GradientDrawable.OVAL : GradientDrawable.RECTANGLE);
+        if (!oval) {
+            mask.setCornerRadius(cornerPx);
+        }
+        mask.setColor(Color.WHITE);
+        return new RippleDrawable(ColorStateList.valueOf(rippleColor), content, mask);
     }
 
     /**
@@ -306,6 +595,7 @@ public final class GlassSurfaceHelper {
         private final int strokeStart;
         private final int strokeMid;
         private final int strokeEnd;
+        private final boolean oval;
         private final Paint strokePaint = new Paint(Paint.ANTI_ALIAS_FLAG);
         private final RectF strokeRect = new RectF();
         private int lastW = -1;
@@ -318,14 +608,28 @@ public final class GlassSurfaceHelper {
                 int strokeStart,
                 int strokeMid,
                 int strokeEnd) {
-            setShape(RECTANGLE);
+            this(fillColor, cornerPx, strokePx, strokeStart, strokeMid, strokeEnd, false);
+        }
+
+        SpecularGlassDrawable(
+                int fillColor,
+                float cornerPx,
+                float strokePx,
+                int strokeStart,
+                int strokeMid,
+                int strokeEnd,
+                boolean oval) {
+            setShape(oval ? OVAL : RECTANGLE);
             setColor(fillColor);
-            setCornerRadius(cornerPx);
+            if (!oval) {
+                setCornerRadius(cornerPx);
+            }
             this.cornerPx = cornerPx;
             this.strokePx = strokePx;
             this.strokeStart = strokeStart;
             this.strokeMid = strokeMid;
             this.strokeEnd = strokeEnd;
+            this.oval = oval;
             strokePaint.setStyle(Paint.Style.STROKE);
             strokePaint.setStrokeWidth(strokePx);
         }
@@ -354,8 +658,13 @@ public final class GlassSurfaceHelper {
             if (b.isEmpty()) return;
             float half = strokePx * 0.5f;
             strokeRect.set(b.left + half, b.top + half, b.right - half, b.bottom - half);
-            float r = Math.max(0f, cornerPx - half);
-            canvas.drawRoundRect(strokeRect, r, r, strokePaint);
+            if (oval) {
+                canvas.drawOval(strokeRect, strokePaint);
+            } else {
+                float maxRadius = Math.min(strokeRect.width(), strokeRect.height()) * 0.5f;
+                float r = Math.min(maxRadius, Math.max(0f, cornerPx - half));
+                canvas.drawRoundRect(strokeRect, r, r, strokePaint);
+            }
         }
     }
 }

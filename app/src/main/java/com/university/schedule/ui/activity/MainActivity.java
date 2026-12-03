@@ -625,6 +625,8 @@ public class MainActivity extends AppCompatActivity {
         GlassSurfaceHelper.applyGlassCard(viewModeToggle, 999f, false);
         GlassSurfaceHelper.applyGlassCard(tvTodayDate, 999f, false);
         GlassSurfaceHelper.applyGlassCard(weekSwitcherCard, 20f, false);
+        GlassSurfaceHelper.applyGlassButton(btnPrev, GlassSurfaceHelper.ButtonVariant.ICON);
+        GlassSurfaceHelper.applyGlassButton(btnNext, GlassSurfaceHelper.ButtonVariant.ICON);
         GlassSurfaceHelper.applyGlassCard(semesterToastPill, 999f, true);
         if (semesterToastPill != null) {
             semesterToastPill.setTextColor(accent);
@@ -987,8 +989,8 @@ public class MainActivity extends AppCompatActivity {
         btnClose.setTypeface(null, Typeface.BOLD);
         btnClose.setGravity(Gravity.CENTER);
         btnClose.setTextColor(ContextCompat.getColor(this, R.color.glass_text_secondary));
-        btnClose.setPadding(dpToPx(10), dpToPx(6), dpToPx(10), dpToPx(6));
-        GlassSurfaceHelper.applyGlassCard(btnClose, 999f, false);
+        btnClose.setLayoutParams(new LinearLayout.LayoutParams(dpToPx(40), dpToPx(40)));
+        GlassSurfaceHelper.applyGlassButton(btnClose, GlassSurfaceHelper.ButtonVariant.ICON);
         header.addView(btnClose);
         root.addView(header);
 
@@ -1249,9 +1251,20 @@ public class MainActivity extends AppCompatActivity {
         btn.setText(label);
         btn.setTextSize(14);
         btn.setTypeface(null, Typeface.BOLD);
-        btn.setTextColor(ContextCompat.getColor(this, colorRes));
-        btn.setPadding(dpToPx(16), dpToPx(10), dpToPx(16), dpToPx(10));
-        GlassSurfaceHelper.applyGlassCard(btn, 999f, highlight);
+        btn.setGravity(Gravity.CENTER);
+        btn.setMinHeight(dpToPx(42));
+        btn.setPadding(dpToPx(18), dpToPx(10), dpToPx(18), dpToPx(10));
+        GlassSurfaceHelper.ButtonVariant variant;
+        if (highlight) {
+            variant = GlassSurfaceHelper.ButtonVariant.PRIMARY;
+        } else if (colorRes == R.color.glass_danger) {
+            variant = GlassSurfaceHelper.ButtonVariant.DANGER;
+        } else if (colorRes == R.color.glass_text_secondary) {
+            variant = GlassSurfaceHelper.ButtonVariant.SECONDARY;
+        } else {
+            variant = GlassSurfaceHelper.ButtonVariant.SECONDARY;
+        }
+        GlassSurfaceHelper.applyGlassButton(btn, variant);
         return btn;
     }
 
@@ -1298,9 +1311,9 @@ public class MainActivity extends AppCompatActivity {
         TextView btnAdd = new TextView(this);
         btnAdd.setText("＋");
         btnAdd.setTextSize(14);
-        btnAdd.setTextColor(ContextCompat.getColor(this, R.color.glass_text_primary));
-        btnAdd.setPadding(dpToPx(11), dpToPx(5), dpToPx(11), dpToPx(5));
-        GlassSurfaceHelper.applyGlassCard(btnAdd, 999f, false);
+        btnAdd.setGravity(Gravity.CENTER);
+        btnAdd.setPadding(dpToPx(12), dpToPx(6), dpToPx(12), dpToPx(6));
+        GlassSurfaceHelper.applyGlassButton(btnAdd, GlassSurfaceHelper.ButtonVariant.SECONDARY);
         btnAdd.setOnClickListener(v -> startActivity(new Intent(this, SelectionActivity.class)));
         llFavorites.addView(btnAdd);
     }

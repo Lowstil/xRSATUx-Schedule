@@ -47,11 +47,10 @@
 
         <ImageButton
             android:id="@+id/btnCloseBuildingInfo"
-            android:layout_width="36dp"
-            android:layout_height="36dp"
-            android:background="?attr/selectableItemBackgroundBorderless"
+            style="@style/Widget.UniSchedule.Button.Icon"
+            android:layout_width="40dp"
+            android:layout_height="40dp"
             android:contentDescription="Закрыть"
-            android:padding="6dp"
             android:src="@drawable/ic_close"
             app:tint="@color/glass_text_secondary" />
     </LinearLayout>
@@ -118,7 +117,7 @@
 
         <com.google.android.material.button.MaterialButton
             android:id="@+id/btnBuildingFreeRooms"
-            style="@style/Widget.UniSchedule.Button.Outlined"
+            style="@style/Widget.UniSchedule.Button.Secondary"
             android:layout_width="wrap_content"
             android:layout_height="wrap_content"
             android:layout_marginEnd="8dp"
@@ -126,7 +125,7 @@
 
         <com.google.android.material.button.MaterialButton
             android:id="@+id/btnCloseBuildingBottom"
-            style="@style/Widget.UniSchedule.Button.Pill"
+            style="@style/Widget.UniSchedule.Button.Primary"
             android:layout_width="wrap_content"
             android:layout_height="wrap_content"
             android:text="Закрыть" />

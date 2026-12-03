@@ -86,6 +86,19 @@
     <color name="glass_warning">#FBBF24</color>
     <color name="glass_danger">#F87171</color>
 
+    <!-- Liquid Glass button tokens (Dark — Midnight Frost) -->
+    <color name="glass_btn_primary_fill">#CC5577F5</color>
+    <color name="glass_btn_primary_stroke">#80FFFFFF</color>
+    <color name="glass_btn_primary_ripple">#40FFFFFF</color>
+    <color name="glass_btn_secondary_ripple">#2EFFFFFF</color>
+    <color name="glass_btn_danger_fill">#38F87171</color>
+    <color name="glass_btn_danger_stroke">#80F87171</color>
+    <color name="glass_btn_danger_ripple">#40F87171</color>
+    <color name="glass_btn_ghost_fill">#5C1F2940</color>
+    <color name="glass_btn_ghost_stroke">#38FFFFFF</color>
+    <color name="glass_btn_toggle_checked_fill">#426C8CFF</color>
+    <color name="glass_btn_toggle_checked_stroke">#996C8CFF</color>
+
     <!-- Ambient Mesh Backdrop (Dark — Midnight Frost) -->
     <color name="glass_backdrop_base">#0A0F1C</color>
     <color name="glass_backdrop_blob1">#1D2C5C</color>

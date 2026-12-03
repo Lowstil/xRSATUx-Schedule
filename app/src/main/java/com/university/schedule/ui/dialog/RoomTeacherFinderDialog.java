@@ -97,8 +97,12 @@ public final class RoomTeacherFinderDialog {
                 .setView(view)
                 .create();
 
-        view.findViewById(R.id.btnCloseFinder).setOnClickListener(v -> dialog.dismiss());
-        view.findViewById(R.id.btnCloseFinderBottom).setOnClickListener(v -> dialog.dismiss());
+        View btnCloseTop = view.findViewById(R.id.btnCloseFinder);
+        View btnCloseBottom = view.findViewById(R.id.btnCloseFinderBottom);
+        btnCloseTop.setOnClickListener(v -> dialog.dismiss());
+        btnCloseBottom.setOnClickListener(v -> dialog.dismiss());
+        GlassSurfaceHelper.applyGlassButton(btnCloseTop, GlassSurfaceHelper.ButtonVariant.ICON);
+        GlassSurfaceHelper.applyGlassButton(btnCloseBottom, GlassSurfaceHelper.ButtonVariant.SECONDARY);
 
         ExecutorService ex = Executors.newSingleThreadExecutor();
         dialog.setOnDismissListener(d -> ex.shutdown());
@@ -119,6 +123,9 @@ public final class RoomTeacherFinderDialog {
         toggleRoomWeekType.check(Constants.WEEK_TYPE_EVEN.equals(queryWeekType)
                 ? R.id.btnWeekEven : R.id.btnWeekOdd);
         toggleRoomDay.check(dayButtonId(queryDow));
+        GlassSurfaceHelper.applyGlassToggleGroup(toggleRoomWeekType);
+        GlassSurfaceHelper.applyGlassToggleGroup(toggleRoomDay);
+        GlassSurfaceHelper.applyGlassToggleGroup(toggleRoomSlot);
 
         final List<String> allTeachers = new ArrayList<>();
         final List<String> allRooms = new ArrayList<>();

@@ -105,6 +105,7 @@ public class SelectionActivity extends AppCompatActivity implements SelectionAda
             checkedId = R.id.btnGroups;
         }
         toggleGroup.check(checkedId);
+        GlassSurfaceHelper.applyGlassToggleGroup(toggleGroup);
 
         if (!restoredQuery.isEmpty()) {
             searchView.setQuery(restoredQuery, false);

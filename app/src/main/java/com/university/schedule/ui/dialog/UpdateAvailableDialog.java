@@ -68,16 +68,26 @@ public final class UpdateAvailableDialog {
                 .setView(view)
                 .create();
 
-        view.findViewById(R.id.btnCloseUpdateDialog).setOnClickListener(v -> dialog.dismiss());
-        view.findViewById(R.id.btnUpdateLater).setOnClickListener(v -> dialog.dismiss());
+        View btnClose = view.findViewById(R.id.btnCloseUpdateDialog);
+        View btnLater = view.findViewById(R.id.btnUpdateLater);
+        View btnSkip = view.findViewById(R.id.btnUpdateSkip);
+        View btnDownload = view.findViewById(R.id.btnUpdateDownload);
 
-        view.findViewById(R.id.btnUpdateSkip).setOnClickListener(v -> {
+        GlassSurfaceHelper.applyGlassButton(btnClose, GlassSurfaceHelper.ButtonVariant.ICON);
+        GlassSurfaceHelper.applyGlassButton(btnDownload, GlassSurfaceHelper.ButtonVariant.PRIMARY);
+        GlassSurfaceHelper.applyGlassButton(btnLater, GlassSurfaceHelper.ButtonVariant.SECONDARY);
+        GlassSurfaceHelper.applyGlassButton(btnSkip, GlassSurfaceHelper.ButtonVariant.GHOST);
+
+        btnClose.setOnClickListener(v -> dialog.dismiss());
+        btnLater.setOnClickListener(v -> dialog.dismiss());
+
+        btnSkip.setOnClickListener(v -> {
             new PrefsManager(activity).setSkippedUpdateVersion(release.tagName);
             Toast.makeText(activity, "Версия " + release.getDisplayVersion() + " пропущена", Toast.LENGTH_SHORT).show();
             dialog.dismiss();
         });
 
-        view.findViewById(R.id.btnUpdateDownload).setOnClickListener(v -> {
+        btnDownload.setOnClickListener(v -> {
             dialog.dismiss();
             AppUpdateManager.downloadAndInstall(activity, release);
         });

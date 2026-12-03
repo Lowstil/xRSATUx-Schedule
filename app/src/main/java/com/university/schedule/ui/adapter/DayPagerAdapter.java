@@ -375,7 +375,7 @@ public class DayPagerAdapter extends RecyclerView.Adapter<DayPagerAdapter.PageVi
             emptyContainer.setVisibility(View.GONE);
             cardPageUnpublished.setVisibility(View.VISIBLE);
             GlassSurfaceHelper.applyGlassCard(cardPageUnpublished, 24f, false);
-            GlassSurfaceHelper.applyGlassCard(btnPageCheckSemesterNow, 999f, true);
+            GlassSurfaceHelper.applyGlassButton(btnPageCheckSemesterNow, GlassSurfaceHelper.ButtonVariant.PRIMARY);
 
             boolean isSpring = SemesterManager.SEMESTER_SPRING.equals(semId);
             tvPageUnpublishedTitle.setText(isSpring

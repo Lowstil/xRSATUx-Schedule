@@ -39,11 +39,10 @@
 
         <ImageButton
             android:id="@+id/btnCloseExcludedDialog"
-            android:layout_width="38dp"
-            android:layout_height="38dp"
-            android:background="?attr/selectableItemBackgroundBorderless"
+            style="@style/Widget.UniSchedule.Button.Icon"
+            android:layout_width="40dp"
+            android:layout_height="40dp"
             android:contentDescription="Закрыть"
-            android:padding="8dp"
             android:src="@drawable/ic_close"
             app:tint="@color/glass_text_secondary" />
     </LinearLayout>
@@ -122,23 +121,22 @@
 
         <com.google.android.material.button.MaterialButton
             android:id="@+id/btnCancelExcludedSubjects"
-            style="@style/Widget.UniSchedule.Button.Outlined"
+            style="@style/Widget.UniSchedule.Button.Secondary"
             android:layout_width="0dp"
             android:layout_height="46dp"
             android:layout_marginEnd="8dp"
             android:layout_weight="1"
             android:text="Отмена"
-            android:textSize="14sp"
-            app:cornerRadius="23dp" />
+            android:textSize="14sp" />
 
         <com.google.android.material.button.MaterialButton
             android:id="@+id/btnSaveExcludedSubjects"
+            style="@style/Widget.UniSchedule.Button.Primary"
             android:layout_width="0dp"
             android:layout_height="46dp"
             android:layout_weight="1"
             android:text="Сохранить"
             android:textSize="14sp"
-            android:textStyle="bold"
-            app:cornerRadius="23dp" />
+            android:textStyle="bold" />
     </LinearLayout>
 </LinearLayout>

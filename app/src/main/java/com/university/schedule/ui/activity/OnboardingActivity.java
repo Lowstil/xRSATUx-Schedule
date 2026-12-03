@@ -107,6 +107,9 @@ public class OnboardingActivity extends AppCompatActivity {
         btnSkip = findViewById(R.id.btnOnboardingSkip);
 
         GlassSurfaceHelper.applyGlassCard(tvStep, 999f, true);
+        GlassSurfaceHelper.applyGlassButton(btnSkip, GlassSurfaceHelper.ButtonVariant.GHOST);
+        GlassSurfaceHelper.applyGlassButton(btnBack, GlassSurfaceHelper.ButtonVariant.SECONDARY);
+        GlassSurfaceHelper.applyGlassButton(btnNext, GlassSurfaceHelper.ButtonVariant.PRIMARY);
 
         notifPermissionLauncher = registerForActivityResult(
                 new ActivityResultContracts.RequestPermission(),
@@ -235,6 +238,9 @@ public class OnboardingActivity extends AppCompatActivity {
 
         rvPicker.setLayoutManager(new LinearLayoutManager(this));
         rvPicker.setAdapter(pickerAdapter);
+
+        GlassSurfaceHelper.applyGlassToggleGroup(toggleMode);
+        GlassSurfaceHelper.applyGlassButton(btnOpenSelection, GlassSurfaceHelper.ButtonVariant.SECONDARY);
 
         toggleMode.addOnButtonCheckedListener((group, checkedId, isChecked) -> {
             if (!isChecked) return;
@@ -393,6 +399,7 @@ public class OnboardingActivity extends AppCompatActivity {
         SwitchMaterial switchLiveTimer = root.findViewById(R.id.switchOnboardingLiveTimer);
         tvPermStatus = root.findViewById(R.id.tvOnboardingPermStatus);
         btnGrantNotif = root.findViewById(R.id.btnOnboardingGrantNotif);
+        GlassSurfaceHelper.applyGlassButton(btnGrantNotif, GlassSurfaceHelper.ButtonVariant.PRIMARY);
 
         switchReminders.setChecked(prefs.isRemindersEnabled());
         switchAutoSync.setChecked(prefs.isAutoSyncEnabled());

@@ -91,25 +91,21 @@
 
             <com.google.android.material.button.MaterialButton
                 android:id="@+id/btnOnboardingGroups"
-                style="@style/Widget.UniSchedule.Button.Pill.Glass"
+                style="@style/Widget.UniSchedule.Button.Toggle"
                 android:layout_width="0dp"
-                android:layout_height="38dp"
+                android:layout_height="40dp"
                 android:layout_weight="1"
-                android:insetTop="0dp"
-                android:insetBottom="0dp"
-                android:minHeight="38dp"
+                android:minHeight="40dp"
                 android:text="@string/toggle_groups"
                 android:textSize="13sp" />
 
             <com.google.android.material.button.MaterialButton
                 android:id="@+id/btnOnboardingTeachers"
-                style="@style/Widget.UniSchedule.Button.Pill.Glass"
+                style="@style/Widget.UniSchedule.Button.Toggle"
                 android:layout_width="0dp"
-                android:layout_height="38dp"
+                android:layout_height="40dp"
                 android:layout_weight="1"
-                android:insetTop="0dp"
-                android:insetBottom="0dp"
-                android:minHeight="38dp"
+                android:minHeight="40dp"
                 android:text="@string/toggle_teachers"
                 android:textSize="13sp" />
         </com.google.android.material.button.MaterialButtonToggleGroup>
@@ -183,13 +179,11 @@
 
         <com.google.android.material.button.MaterialButton
             android:id="@+id/btnOnboardingOpenSelection"
-            style="@style/Widget.UniSchedule.Button.Pill.Glass"
+            style="@style/Widget.UniSchedule.Button.Secondary"
             android:layout_width="match_parent"
-            android:layout_height="40dp"
+            android:layout_height="42dp"
             android:layout_marginTop="8dp"
-            android:insetTop="0dp"
-            android:insetBottom="0dp"
-            android:minHeight="40dp"
+            android:minHeight="42dp"
             android:text="@string/onboarding_open_full_selection"
             android:textSize="13sp" />
     </LinearLayout>

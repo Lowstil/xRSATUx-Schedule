@@ -189,6 +189,8 @@ public final class SubjectHubDialog {
         dialog.setOnDismissListener(d -> ex.shutdown());
         btnCloseTop.setOnClickListener(v -> dialog.dismiss());
         btnCloseBottom.setOnClickListener(v -> dialog.dismiss());
+        GlassSurfaceHelper.applyGlassButton(btnCloseTop, GlassSurfaceHelper.ButtonVariant.ICON);
+        GlassSurfaceHelper.applyGlassButton(btnCloseBottom, GlassSurfaceHelper.ButtonVariant.SECONDARY);
 
         // Async load of schedule, attendance, notes, and board photos
         ex.execute(() -> {
@@ -863,11 +865,13 @@ public final class SubjectHubDialog {
         btn.setText(label);
         btn.setTextSize(TypedValue.COMPLEX_UNIT_SP, 13.5f);
         btn.setTypeface(null, Typeface.BOLD);
-        btn.setTextColor(textColor);
-        btn.setPadding(dpToPx(activity, 16), dpToPx(activity, 9), dpToPx(activity, 16), dpToPx(activity, 9));
+        btn.setGravity(Gravity.CENTER);
+        btn.setMinHeight(dpToPx(activity, 40));
+        btn.setPadding(dpToPx(activity, 18), dpToPx(activity, 9), dpToPx(activity, 18), dpToPx(activity, 9));
         btn.setClickable(true);
         btn.setFocusable(true);
-        GlassSurfaceHelper.applyGlassCard(btn, 999f, highlight);
+        GlassSurfaceHelper.applyGlassButton(btn,
+                highlight ? GlassSurfaceHelper.ButtonVariant.PRIMARY : GlassSurfaceHelper.ButtonVariant.SECONDARY);
         return btn;
     }
 

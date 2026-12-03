@@ -24,9 +24,9 @@
 
         <ImageButton
             android:id="@+id/btnCloseDiffHeader"
-            android:layout_width="36dp"
-            android:layout_height="36dp"
-            android:background="?attr/selectableItemBackgroundBorderless"
+            style="@style/Widget.UniSchedule.Button.Icon"
+            android:layout_width="40dp"
+            android:layout_height="40dp"
             android:contentDescription="Закрыть"
             android:src="@drawable/ic_close"
             app:tint="@color/glass_text_secondary" />
@@ -55,6 +55,7 @@
 
     <com.google.android.material.button.MaterialButton
         android:id="@+id/btnDiffOk"
+        style="@style/Widget.UniSchedule.Button.Primary"
         android:layout_width="match_parent"
         android:layout_height="wrap_content"
         android:layout_marginTop="12dp"

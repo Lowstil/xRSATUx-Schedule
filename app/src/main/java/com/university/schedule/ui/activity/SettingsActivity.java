@@ -291,9 +291,33 @@ public class SettingsActivity extends AppCompatActivity {
         if (tvSelectedSemester != null) {
             tvSelectedSemester.setTextColor(accent);
         }
-        if (btnRefresh != null) {
-            btnRefresh.setBackgroundTintList(ColorStateList.valueOf(accent));
+        applyGlassButtons();
+    }
+
+    private void applyGlassButtons() {
+        GlassSurfaceHelper.applyGlassButton(btnRefresh, GlassSurfaceHelper.ButtonVariant.PRIMARY);
+        GlassSurfaceHelper.applyGlassButton(findViewById(R.id.btnCheckUpdates), GlassSurfaceHelper.ButtonVariant.PRIMARY);
+        GlassSurfaceHelper.applyGlassButton(findViewById(R.id.btnClearData), GlassSurfaceHelper.ButtonVariant.DANGER);
+
+        int[] secondaryIds = {
+                R.id.btnChangeSelection,
+                R.id.btnRoomTeacherFinder,
+                R.id.btnBellSchedule,
+                R.id.btnShowDiff,
+                R.id.btnShareSchedule,
+                R.id.btnSelectExcludedSubjects,
+                R.id.btnChangeSemester,
+                R.id.btnExportBackup,
+                R.id.btnImportBackup,
+                R.id.btnAboutReleases,
+                R.id.btnReplayOnboarding
+        };
+        for (int id : secondaryIds) {
+            GlassSurfaceHelper.applyGlassButton(findViewById(id), GlassSurfaceHelper.ButtonVariant.SECONDARY);
         }
+
+        GlassSurfaceHelper.applyGlassToggleGroup(toggleTheme);
+        GlassSurfaceHelper.applyGlassToggleGroup(toggleReminderMinutes);
     }
 
     private void renderGlassPresetChips() {
@@ -615,19 +639,14 @@ public class SettingsActivity extends AppCompatActivity {
                 com.google.android.material.R.attr.materialButtonOutlinedStyle
         );
         btnCancel.setText("Отмена");
-        btnCancel.setCornerRadius(Math.round(23f * density));
-        btnCancel.setTextColor(ContextCompat.getColor(this, R.color.glass_text_primary));
-        btnCancel.setStrokeColor(ColorStateList.valueOf(ContextCompat.getColor(this, R.color.glass_stroke_start)));
-        btnCancel.setBackgroundTintList(ColorStateList.valueOf(ContextCompat.getColor(this, R.color.glass_capsule)));
+        GlassSurfaceHelper.applyGlassButton(btnCancel, GlassSurfaceHelper.ButtonVariant.SECONDARY);
         LinearLayout.LayoutParams cancelLp = new LinearLayout.LayoutParams(0, Math.round(46f * density), 1f);
         cancelLp.setMarginEnd(Math.round(8f * density));
         actions.addView(btnCancel, cancelLp);
 
         MaterialButton btnDelete = new MaterialButton(this);
         btnDelete.setText("Удалить");
-        btnDelete.setCornerRadius(Math.round(23f * density));
-        btnDelete.setTextColor(Color.WHITE);
-        btnDelete.setBackgroundTintList(ColorStateList.valueOf(ContextCompat.getColor(this, R.color.glass_danger)));
+        GlassSurfaceHelper.applyGlassButton(btnDelete, GlassSurfaceHelper.ButtonVariant.DANGER);
         LinearLayout.LayoutParams deleteLp = new LinearLayout.LayoutParams(0, Math.round(46f * density), 1f);
         actions.addView(btnDelete, deleteLp);
 
@@ -674,6 +693,9 @@ public class SettingsActivity extends AppCompatActivity {
                 TextView tvEmpty = view.findViewById(R.id.tvExcludedEmptySearch);
                 MaterialButton btnCancel = view.findViewById(R.id.btnCancelExcludedSubjects);
                 MaterialButton btnSave = view.findViewById(R.id.btnSaveExcludedSubjects);
+                GlassSurfaceHelper.applyGlassButton(btnClose, GlassSurfaceHelper.ButtonVariant.ICON);
+                GlassSurfaceHelper.applyGlassButton(btnCancel, GlassSurfaceHelper.ButtonVariant.SECONDARY);
+                GlassSurfaceHelper.applyGlassButton(btnSave, GlassSurfaceHelper.ButtonVariant.PRIMARY);
 
                 Set<String> selectedSet = new HashSet<>(excludedManager.getExcludedSubjects(groupName));
                 updateExcludedDialogCount(tvCount, selectedSet.size(), subjects.size());
@@ -992,19 +1014,14 @@ public class SettingsActivity extends AppCompatActivity {
                 com.google.android.material.R.attr.materialButtonOutlinedStyle
         );
         btnCancel.setText("Отмена");
-        btnCancel.setCornerRadius(Math.round(23f * density));
-        btnCancel.setTextColor(ContextCompat.getColor(this, R.color.glass_text_primary));
-        btnCancel.setStrokeColor(ColorStateList.valueOf(ContextCompat.getColor(this, R.color.glass_stroke_start)));
-        btnCancel.setBackgroundTintList(ColorStateList.valueOf(ContextCompat.getColor(this, R.color.glass_capsule)));
+        GlassSurfaceHelper.applyGlassButton(btnCancel, GlassSurfaceHelper.ButtonVariant.SECONDARY);
         LinearLayout.LayoutParams cancelLp = new LinearLayout.LayoutParams(0, Math.round(46f * density), 1f);
         cancelLp.setMarginEnd(Math.round(8f * density));
         actions.addView(btnCancel, cancelLp);
 
         MaterialButton btnChoose = new MaterialButton(this);
         btnChoose.setText("Выбрать файл");
-        btnChoose.setCornerRadius(Math.round(23f * density));
-        btnChoose.setTextColor(Color.WHITE);
-        btnChoose.setBackgroundTintList(ColorStateList.valueOf(ContextCompat.getColor(this, R.color.glass_accent)));
+        GlassSurfaceHelper.applyGlassButton(btnChoose, GlassSurfaceHelper.ButtonVariant.PRIMARY);
         LinearLayout.LayoutParams chooseLp = new LinearLayout.LayoutParams(0, Math.round(46f * density), 1f);
         actions.addView(btnChoose, chooseLp);
 
@@ -1055,9 +1072,7 @@ public class SettingsActivity extends AppCompatActivity {
 
         MaterialButton btnOk = new MaterialButton(this);
         btnOk.setText("Готово");
-        btnOk.setCornerRadius(Math.round(23f * density));
-        btnOk.setTextColor(Color.WHITE);
-        btnOk.setBackgroundTintList(ColorStateList.valueOf(ContextCompat.getColor(this, R.color.glass_accent)));
+        GlassSurfaceHelper.applyGlassButton(btnOk, GlassSurfaceHelper.ButtonVariant.PRIMARY);
         LinearLayout.LayoutParams okLp = new LinearLayout.LayoutParams(
                 LinearLayout.LayoutParams.MATCH_PARENT,
                 Math.round(46f * density)

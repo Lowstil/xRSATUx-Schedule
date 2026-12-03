@@ -25,9 +25,9 @@
 
         <ImageButton
             android:id="@+id/btnCloseFinder"
-            android:layout_width="36dp"
-            android:layout_height="36dp"
-            android:background="?attr/selectableItemBackgroundBorderless"
+            style="@style/Widget.UniSchedule.Button.Icon"
+            android:layout_width="40dp"
+            android:layout_height="40dp"
             android:contentDescription="Закрыть"
             android:src="@drawable/ic_close"
             app:tint="@color/glass_text_secondary" />
@@ -169,7 +169,7 @@
 
             <com.google.android.material.button.MaterialButton
                 android:id="@+id/btnWeekOdd"
-                style="@style/Widget.UniSchedule.Button.Outlined"
+                style="@style/Widget.UniSchedule.Button.Toggle"
                 android:layout_width="0dp"
                 android:layout_height="36dp"
                 android:layout_weight="1"
@@ -183,7 +183,7 @@
 
             <com.google.android.material.button.MaterialButton
                 android:id="@+id/btnWeekEven"
-                style="@style/Widget.UniSchedule.Button.Outlined"
+                style="@style/Widget.UniSchedule.Button.Toggle"
                 android:layout_width="0dp"
                 android:layout_height="36dp"
                 android:layout_weight="1"
@@ -206,7 +206,7 @@
 
             <com.google.android.material.button.MaterialButton
                 android:id="@+id/btnDayMon"
-                style="@style/Widget.UniSchedule.Button.Outlined"
+                style="@style/Widget.UniSchedule.Button.Toggle"
                 android:layout_width="0dp"
                 android:layout_height="36dp"
                 android:layout_weight="1"
@@ -220,7 +220,7 @@
 
             <com.google.android.material.button.MaterialButton
                 android:id="@+id/btnDayTue"
-                style="@style/Widget.UniSchedule.Button.Outlined"
+                style="@style/Widget.UniSchedule.Button.Toggle"
                 android:layout_width="0dp"
                 android:layout_height="36dp"
                 android:layout_weight="1"
@@ -234,7 +234,7 @@
 
             <com.google.android.material.button.MaterialButton
                 android:id="@+id/btnDayWed"
-                style="@style/Widget.UniSchedule.Button.Outlined"
+                style="@style/Widget.UniSchedule.Button.Toggle"
                 android:layout_width="0dp"
                 android:layout_height="36dp"
                 android:layout_weight="1"
@@ -248,7 +248,7 @@
 
             <com.google.android.material.button.MaterialButton
                 android:id="@+id/btnDayThu"
-                style="@style/Widget.UniSchedule.Button.Outlined"
+                style="@style/Widget.UniSchedule.Button.Toggle"
                 android:layout_width="0dp"
                 android:layout_height="36dp"
                 android:layout_weight="1"
@@ -262,7 +262,7 @@
 
             <com.google.android.material.button.MaterialButton
                 android:id="@+id/btnDayFri"
-                style="@style/Widget.UniSchedule.Button.Outlined"
+                style="@style/Widget.UniSchedule.Button.Toggle"
                 android:layout_width="0dp"
                 android:layout_height="36dp"
                 android:layout_weight="1"
@@ -276,7 +276,7 @@
 
             <com.google.android.material.button.MaterialButton
                 android:id="@+id/btnDaySat"
-                style="@style/Widget.UniSchedule.Button.Outlined"
+                style="@style/Widget.UniSchedule.Button.Toggle"
                 android:layout_width="0dp"
                 android:layout_height="36dp"
                 android:layout_weight="1"
@@ -313,7 +313,7 @@
 
                 <com.google.android.material.chip.Chip
                     android:id="@+id/chipBldAll"
-                    style="@style/Widget.MaterialComponents.Chip.Choice"
+                    style="@style/Widget.UniSchedule.Chip.Glass"
                     android:layout_width="wrap_content"
                     android:layout_height="wrap_content"
                     android:checked="true"
@@ -321,28 +321,28 @@
 
                 <com.google.android.material.chip.Chip
                     android:id="@+id/chipBldMain"
-                    style="@style/Widget.MaterialComponents.Chip.Choice"
+                    style="@style/Widget.UniSchedule.Chip.Glass"
                     android:layout_width="wrap_content"
                     android:layout_height="wrap_content"
                     android:text="Главный (Г)" />
 
                 <com.google.android.material.chip.Chip
                     android:id="@+id/chipBld1"
-                    style="@style/Widget.MaterialComponents.Chip.Choice"
+                    style="@style/Widget.UniSchedule.Chip.Glass"
                     android:layout_width="wrap_content"
                     android:layout_height="wrap_content"
                     android:text="1 корпус" />
 
                 <com.google.android.material.chip.Chip
                     android:id="@+id/chipBld2"
-                    style="@style/Widget.MaterialComponents.Chip.Choice"
+                    style="@style/Widget.UniSchedule.Chip.Glass"
                     android:layout_width="wrap_content"
                     android:layout_height="wrap_content"
                     android:text="2 корпус" />
 
                 <com.google.android.material.chip.Chip
                     android:id="@+id/chipBld3"
-                    style="@style/Widget.MaterialComponents.Chip.Choice"
+                    style="@style/Widget.UniSchedule.Chip.Glass"
                     android:layout_width="wrap_content"
                     android:layout_height="wrap_content"
                     android:text="3 корпус" />
@@ -367,7 +367,7 @@
 
             <com.google.android.material.button.MaterialButton
                 android:id="@+id/btnSlot1"
-                style="@style/Widget.UniSchedule.Button.Outlined"
+                style="@style/Widget.UniSchedule.Button.Toggle"
                 android:layout_width="0dp"
                 android:layout_height="wrap_content"
                 android:layout_weight="1"
@@ -378,7 +378,7 @@
 
             <com.google.android.material.button.MaterialButton
                 android:id="@+id/btnSlot2"
-                style="@style/Widget.UniSchedule.Button.Outlined"
+                style="@style/Widget.UniSchedule.Button.Toggle"
                 android:layout_width="0dp"
                 android:layout_height="wrap_content"
                 android:layout_weight="1"
@@ -389,7 +389,7 @@
 
             <com.google.android.material.button.MaterialButton
                 android:id="@+id/btnSlot3"
-                style="@style/Widget.UniSchedule.Button.Outlined"
+                style="@style/Widget.UniSchedule.Button.Toggle"
                 android:layout_width="0dp"
                 android:layout_height="wrap_content"
                 android:layout_weight="1"
@@ -400,7 +400,7 @@
 
             <com.google.android.material.button.MaterialButton
                 android:id="@+id/btnSlot4"
-                style="@style/Widget.UniSchedule.Button.Outlined"
+                style="@style/Widget.UniSchedule.Button.Toggle"
                 android:layout_width="0dp"
                 android:layout_height="wrap_content"
                 android:layout_weight="1"
@@ -411,7 +411,7 @@
 
             <com.google.android.material.button.MaterialButton
                 android:id="@+id/btnSlot5"
-                style="@style/Widget.UniSchedule.Button.Outlined"
+                style="@style/Widget.UniSchedule.Button.Toggle"
                 android:layout_width="0dp"
                 android:layout_height="wrap_content"
                 android:layout_weight="1"
@@ -422,7 +422,7 @@
 
             <com.google.android.material.button.MaterialButton
                 android:id="@+id/btnSlot6"
-                style="@style/Widget.UniSchedule.Button.Outlined"
+                style="@style/Widget.UniSchedule.Button.Toggle"
                 android:layout_width="0dp"
                 android:layout_height="wrap_content"
                 android:layout_weight="1"
@@ -433,7 +433,7 @@
 
             <com.google.android.material.button.MaterialButton
                 android:id="@+id/btnSlot7"
-                style="@style/Widget.UniSchedule.Button.Outlined"
+                style="@style/Widget.UniSchedule.Button.Toggle"
                 android:layout_width="0dp"
                 android:layout_height="wrap_content"
                 android:layout_weight="1"
@@ -467,7 +467,7 @@
 
     <com.google.android.material.button.MaterialButton
         android:id="@+id/btnCloseFinderBottom"
-        style="@style/Widget.UniSchedule.Button.Outlined"
+        style="@style/Widget.UniSchedule.Button.Secondary"
         android:layout_width="match_parent"
         android:layout_height="wrap_content"
         android:layout_marginTop="10dp"
