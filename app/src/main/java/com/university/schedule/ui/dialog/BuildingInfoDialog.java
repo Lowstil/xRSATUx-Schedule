@@ -73,6 +73,9 @@ public final class BuildingInfoDialog {
         MaterialButton btnCloseBottom = view.findViewById(R.id.btnCloseBuildingBottom);
 
         GlassSurfaceHelper.applyGlassCard(detailsCard, 18f, false);
+        GlassSurfaceHelper.applyGlassButton(btnCloseTop, GlassSurfaceHelper.ButtonVariant.ICON);
+        GlassSurfaceHelper.applyGlassButton(btnFreeRooms, GlassSurfaceHelper.ButtonVariant.SECONDARY);
+        GlassSurfaceHelper.applyGlassButton(btnCloseBottom, GlassSurfaceHelper.ButtonVariant.PRIMARY);
 
         GradientDrawable dotBg = new GradientDrawable();
         dotBg.setShape(GradientDrawable.OVAL);

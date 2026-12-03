@@ -15,7 +15,10 @@
         <item name="android:textColorPrimary">@color/glass_text_primary</item>
         <item name="android:textColorSecondary">@color/glass_text_secondary</item>
         <item name="materialCardViewStyle">@style/Widget.UniSchedule.CardView</item>
-        <item name="materialButtonOutlinedStyle">@style/Widget.UniSchedule.Button.Outlined</item>
+        <item name="materialButtonStyle">@style/Widget.UniSchedule.Button.Primary</item>
+        <item name="android:buttonStyle">@style/Widget.UniSchedule.Button.Primary</item>
+        <item name="materialButtonOutlinedStyle">@style/Widget.UniSchedule.Button.Secondary</item>
+        <item name="borderlessButtonStyle">@style/Widget.UniSchedule.Button.Ghost</item>
         <item name="materialAlertDialogTheme">@style/ThemeOverlay.UniSchedule.Dialog</item>
     </style>
 

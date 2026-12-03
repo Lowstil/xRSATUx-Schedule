@@ -38,13 +38,12 @@
 
         <ImageButton
             android:id="@+id/btnCloseBellHeader"
+            style="@style/Widget.UniSchedule.Button.Icon"
             android:layout_width="40dp"
             android:layout_height="40dp"
-            android:background="?attr/selectableItemBackgroundBorderless"
             android:contentDescription="Закрыть"
-            android:padding="8dp"
             android:src="@drawable/ic_close"
-            app:tint="@color/text_secondary" />
+            app:tint="@color/glass_text_secondary" />
     </LinearLayout>
 
     <com.google.android.material.tabs.TabLayout
@@ -89,7 +88,7 @@
 
     <com.google.android.material.button.MaterialButton
         android:id="@+id/btnCloseBell"
-        style="@style/Widget.UniSchedule.Button.Outlined"
+        style="@style/Widget.UniSchedule.Button.Secondary"
         android:layout_width="match_parent"
         android:layout_height="48dp"
         android:layout_marginTop="12dp"

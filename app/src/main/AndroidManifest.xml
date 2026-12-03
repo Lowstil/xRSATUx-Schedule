@@ -8,6 +8,7 @@
     <uses-permission android:name="android.permission.RECEIVE_BOOT_COMPLETED" />
     <uses-permission android:name="android.permission.SCHEDULE_EXACT_ALARM" />
     <uses-permission android:name="android.permission.VIBRATE" />
+    <uses-permission android:name="android.permission.REQUEST_INSTALL_PACKAGES" />
 
     <application
         android:name=".app.ScheduleApplication"
@@ -33,6 +34,7 @@
                 android:resource="@xml/shortcuts" />
         </activity>
 
+        <activity android:name=".ui.activity.OnboardingActivity" android:exported="false" />
         <activity android:name=".ui.activity.SelectionActivity" android:exported="false" />
         <activity android:name=".ui.activity.MainActivity" android:exported="false" />
         <activity android:name=".ui.activity.SettingsActivity" android:exported="false" />
@@ -83,6 +85,17 @@
             android:name=".widget.ScheduleWidgetService"
             android:exported="false"
             android:permission="android.permission.BIND_REMOTEVIEWS" />
+
+        <service
+            android:name=".notification.LessonTileService"
+            android:exported="true"
+            android:icon="@drawable/ic_qs_schedule"
+            android:label="@string/qs_tile_label"
+            android:permission="android.permission.BIND_QUICK_SETTINGS_TILE">
+            <intent-filter>
+                <action android:name="android.service.quicksettings.action.QS_TILE" />
+            </intent-filter>
+        </service>
 
         <receiver
             android:name=".notification.LiveLessonService$TickReceiver"

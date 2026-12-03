@@ -93,6 +93,11 @@ public final class CompareScheduleDialog {
         };
 
         toggleDow.check(dowButtonId(selectedDow[0]));
+        GlassSurfaceHelper.applyGlassButton(btnCloseTop, GlassSurfaceHelper.ButtonVariant.ICON);
+        GlassSurfaceHelper.applyGlassButton(btnPrevWeek, GlassSurfaceHelper.ButtonVariant.SECONDARY);
+        GlassSurfaceHelper.applyGlassButton(btnNextWeek, GlassSurfaceHelper.ButtonVariant.SECONDARY);
+        GlassSurfaceHelper.applyGlassButton(btnCloseBottom, GlassSurfaceHelper.ButtonVariant.SECONDARY);
+        GlassSurfaceHelper.applyGlassToggleGroup(toggleDow);
 
         AlertDialog dialog = new MaterialAlertDialogBuilder(activity)
                 .setView(view)

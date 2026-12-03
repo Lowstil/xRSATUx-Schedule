@@ -138,12 +138,13 @@ public final class ScheduleExporter {
         btnCancel.setText("Отмена");
         btnCancel.setTextSize(14f);
         btnCancel.setTypeface(null, Typeface.BOLD);
-        btnCancel.setTextColor(ContextCompat.getColor(activity, R.color.glass_text_secondary));
+        btnCancel.setGravity(Gravity.CENTER);
+        btnCancel.setMinHeight(Math.round(42 * density));
         btnCancel.setPadding(Math.round(18 * density), Math.round(10 * density),
                 Math.round(18 * density), Math.round(10 * density));
         btnCancel.setClickable(true);
         btnCancel.setFocusable(true);
-        GlassSurfaceHelper.applyGlassCard(btnCancel, 999f, false);
+        GlassSurfaceHelper.applyGlassButton(btnCancel, GlassSurfaceHelper.ButtonVariant.SECONDARY);
         btnCancel.setOnClickListener(v -> dialog.dismiss());
         footer.addView(btnCancel);
         root.addView(footer);

@@ -88,6 +88,15 @@ public final class CustomEventDialog {
         toggleWeekType.check(R.id.btnWeekBoth);
         toggleSlot.check(R.id.btnCustomSlot1);
 
+        GlassSurfaceHelper.applyGlassButton(btnClose, GlassSurfaceHelper.ButtonVariant.ICON);
+        GlassSurfaceHelper.applyGlassButton(btnPickDate, GlassSurfaceHelper.ButtonVariant.SECONDARY);
+        GlassSurfaceHelper.applyGlassButton(btnCancel, GlassSurfaceHelper.ButtonVariant.SECONDARY);
+        GlassSurfaceHelper.applyGlassButton(btnSave, GlassSurfaceHelper.ButtonVariant.PRIMARY);
+        GlassSurfaceHelper.applyGlassToggleGroup(toggleMode);
+        GlassSurfaceHelper.applyGlassToggleGroup(toggleDow);
+        GlassSurfaceHelper.applyGlassToggleGroup(toggleWeekType);
+        GlassSurfaceHelper.applyGlassToggleGroup(toggleSlot);
+
         toggleMode.addOnButtonCheckedListener((group, checkedId, isChecked) -> {
             if (!isChecked) return;
             boolean isDateMode = checkedId == R.id.btnCustomModeDate;

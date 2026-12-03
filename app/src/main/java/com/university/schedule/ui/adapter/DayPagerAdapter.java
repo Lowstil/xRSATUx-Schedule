@@ -59,6 +59,7 @@ public class DayPagerAdapter extends RecyclerView.Adapter<DayPagerAdapter.PageVi
     private DayScheduleAdapter.OnLessonLongClickListener lessonLongClickListener;
     private DayScheduleAdapter.OnTeacherClickListener teacherClickListener;
     private DayScheduleAdapter.OnRoomClickListener roomClickListener;
+    private DayScheduleAdapter.OnSubjectClickListener subjectClickListener;
     private OnSemesterCheckListener semesterCheckListener;
     private int bottomInsetPx = 0;
 
@@ -228,6 +229,10 @@ public class DayPagerAdapter extends RecyclerView.Adapter<DayPagerAdapter.PageVi
         this.roomClickListener = l;
     }
 
+    public void setOnSubjectClickListener(DayScheduleAdapter.OnSubjectClickListener l) {
+        this.subjectClickListener = l;
+    }
+
     public void setOnSemesterCheckListener(OnSemesterCheckListener l) {
         this.semesterCheckListener = l;
     }
@@ -266,6 +271,7 @@ public class DayPagerAdapter extends RecyclerView.Adapter<DayPagerAdapter.PageVi
         dayAdapter.setOnLessonLongClickListener(lessonLongClickListener);
         dayAdapter.setOnTeacherClickListener(teacherClickListener);
         dayAdapter.setOnRoomClickListener(roomClickListener);
+        dayAdapter.setOnSubjectClickListener(subjectClickListener);
 
         String semId = semesterOf(position);
         int weekNumber = weekOf(position);
@@ -369,7 +375,7 @@ public class DayPagerAdapter extends RecyclerView.Adapter<DayPagerAdapter.PageVi
             emptyContainer.setVisibility(View.GONE);
             cardPageUnpublished.setVisibility(View.VISIBLE);
             GlassSurfaceHelper.applyGlassCard(cardPageUnpublished, 24f, false);
-            GlassSurfaceHelper.applyGlassCard(btnPageCheckSemesterNow, 999f, true);
+            GlassSurfaceHelper.applyGlassButton(btnPageCheckSemesterNow, GlassSurfaceHelper.ButtonVariant.PRIMARY);
 
             boolean isSpring = SemesterManager.SEMESTER_SPRING.equals(semId);
             tvPageUnpublishedTitle.setText(isSpring

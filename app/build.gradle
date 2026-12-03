@@ -6,17 +6,31 @@ android {
     compileSdk 36
     defaultConfig {
         applicationId "com.university.schedule"
-        // minSdk 26 (Android 8.0): транзитивный log4j-api от Apache POI
-        // (org.apache.logging.log4j.util.ServiceLoaderUtil) использует
-        // MethodHandle.invoke/invokeExact (invoke-polymorphic) — D8 дексит
-        // это только при --min-api 26+, desugaring не помогает.
         minSdkVersion 26
         targetSdk 36
-        versionCode 5
-        versionName "3.4"
+        versionCode 6
+        versionName "3.5"
+    }
+    signingConfigs {
+        release {
+            def ksPath = System.getenv("RELEASE_KEYSTORE_PATH")
+            if (ksPath != null && !ksPath.isEmpty() && file(ksPath).exists()) {
+                storeFile file(ksPath)
+                storePassword System.getenv("RELEASE_KEYSTORE_PASSWORD")
+                keyAlias System.getenv("RELEASE_KEY_ALIAS")
+                keyPassword System.getenv("RELEASE_KEY_PASSWORD")
+            }
+        }
     }
     buildTypes {
-        release { minifyEnabled false }
+        release {
+            minifyEnabled true
+            shrinkResources true
+            proguardFiles getDefaultProguardFile('proguard-android-optimize.txt'), 'proguard-rules.pro'
+            if (signingConfigs.release.storeFile != null) {
+                signingConfig signingConfigs.release
+            }
+        }
     }
     compileOptions {
         coreLibraryDesugaringEnabled true
@@ -26,18 +40,15 @@ android {
     buildFeatures {
         buildConfig true
     }
+    testOptions {
+        unitTests.returnDefaultValues = true
+    }
     packagingOptions {
         resources {
             excludes += ['META-INF/DEPENDENCIES','META-INF/LICENSE','META-INF/LICENSE.txt','META-INF/NOTICE','META-INF/NOTICE.txt','META-INF/*.kotlin_module','META-INF/INDEX.LIST']
         }
     }
 }
-// АЛЬТЕРНАТИВА, если понадобится вернуть minSdk 24: раскомментируйте блок
-// ниже — log4j-api 2.17.2 ещё не содержит invoke-polymorphic в
-// ServiceLoaderUtil, и POI 5.2.5 с ним работает (базовый log4j-API совместим).
-// configurations.all {
-//     resolutionStrategy.force 'org.apache.logging.log4j:log4j-api:2.17.2'
-// }
 dependencies {
     coreLibraryDesugaring 'com.android.tools:desugar_jdk_libs:2.0.4'
     implementation 'androidx.appcompat:appcompat:1.6.1'
@@ -49,9 +60,6 @@ dependencies {
     implementation 'androidx.swiperefreshlayout:swiperefreshlayout:1.1.0'
     implementation 'androidx.viewpager2:viewpager2:1.0.0'
     implementation 'androidx.work:work-runtime:2.9.1'
-    implementation('org.apache.poi:poi:5.2.5') { exclude group: 'org.apache.commons', module: 'commons-compress' }
-    implementation('org.apache.poi:poi-ooxml:5.2.5') { exclude group: 'org.apache.commons', module: 'commons-compress' }
-    implementation 'org.apache.commons:commons-compress:1.26.1'
     implementation 'com.squareup.okhttp3:okhttp:4.12.0'
     testImplementation 'junit:junit:4.13.2'
     testImplementation 'org.json:json:20240303'

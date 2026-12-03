@@ -60,8 +60,12 @@ public final class ScheduleDiffDialog {
             dialog.dismiss();
         };
 
-        view.findViewById(R.id.btnCloseDiffHeader).setOnClickListener(v -> closeAndClear.run());
-        view.findViewById(R.id.btnDiffOk).setOnClickListener(v -> closeAndClear.run());
+        View btnCloseHeader = view.findViewById(R.id.btnCloseDiffHeader);
+        View btnDiffOk = view.findViewById(R.id.btnDiffOk);
+        GlassSurfaceHelper.applyGlassButton(btnCloseHeader, GlassSurfaceHelper.ButtonVariant.ICON);
+        GlassSurfaceHelper.applyGlassButton(btnDiffOk, GlassSurfaceHelper.ButtonVariant.PRIMARY);
+        btnCloseHeader.setOnClickListener(v -> closeAndClear.run());
+        btnDiffOk.setOnClickListener(v -> closeAndClear.run());
         dialog.setOnCancelListener(d -> prefs.clearScheduleDiff());
 
         if (diff == null || !diff.hasChanges()) {

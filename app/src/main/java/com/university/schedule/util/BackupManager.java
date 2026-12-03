@@ -81,6 +81,8 @@ public final class BackupManager {
         public String semesterStartSpring;
         public Integer themeMode;
         public Boolean reducedTransparency;
+        public String glassPreset;
+        public Boolean dynamicColorEnabled;
         public Boolean remindersEnabled;
         public Integer reminderMinutesBefore;
         public Boolean morningDigestEnabled;
@@ -100,6 +102,7 @@ public final class BackupManager {
         public Map<String, Integer> manualAttendanceAdjustments = new HashMap<>();
         public Map<String, Set<String>> excludedSubjects = new HashMap<>();
         public List<GroupOrTeacher> favorites = new ArrayList<>();
+        public Map<String, List<SubjectLinksManager.SubjectLink>> subjectLinks = new LinkedHashMap<>();
         public UserPrefsData prefs = new UserPrefsData();
     }
 
@@ -120,6 +123,7 @@ public final class BackupManager {
         public int favoritesCount;
         public int attendanceMarksCount;
         public int excludedSubjectsCount;
+        public int subjectLinksCount;
         public boolean prefsRestored;
         public String exportedAt;
         public String appVersion;
@@ -135,6 +139,9 @@ public final class BackupManager {
             sb.append("\n• Отметок посещаемости: ").append(attendanceMarksCount);
             sb.append("\n• Перезачётов: ").append(excludedSubjectsCount);
             sb.append("\n• Избранного: ").append(favoritesCount);
+            if (subjectLinksCount > 0) {
+                sb.append("\n• Ссылок к предметам: ").append(subjectLinksCount);
+            }
             return sb.toString();
         }
 
@@ -149,6 +156,9 @@ public final class BackupManager {
             sb.append("\n• Отметок посещаемости: ").append(attendanceMarksCount);
             sb.append("\n• Перезачётов: ").append(excludedSubjectsCount);
             sb.append("\n• Избранного: ").append(favoritesCount);
+            if (subjectLinksCount > 0) {
+                sb.append("\n• Ссылок к предметам: ").append(subjectLinksCount);
+            }
             if (prefsRestored) {
                 sb.append("\n• Настройки приложения обновлены");
             }
@@ -229,6 +239,10 @@ public final class BackupManager {
         // 5. Избранное
         data.favorites = FavoritesManager.getFavorites(appCtx);
 
+        // 5b. Полезные ссылки по предметам
+        SubjectLinksManager linksMgr = new SubjectLinksManager(appCtx);
+        data.subjectLinks = linksMgr.exportAll();
+
         // 6. Настройки пользователя
         PrefsManager prefsMgr = new PrefsManager(appCtx);
         UserPrefsData p = new UserPrefsData();
@@ -241,6 +255,8 @@ public final class BackupManager {
         p.semesterStartSpring = springStart != null ? DateUtils.toIsoString(springStart) : null;
         p.themeMode = prefsMgr.getThemeMode(ThemeManager.MODE_SYSTEM);
         p.reducedTransparency = prefsMgr.isReducedTransparency();
+        p.glassPreset = prefsMgr.getGlassPreset();
+        p.dynamicColorEnabled = prefsMgr.isDynamicColorEnabled();
         p.remindersEnabled = prefsMgr.isRemindersEnabled();
         p.reminderMinutesBefore = prefsMgr.getReminderMinutesBefore();
         p.morningDigestEnabled = prefsMgr.isMorningDigestEnabled();
@@ -336,6 +352,9 @@ public final class BackupManager {
             FavoritesManager.replaceFavorites(appCtx, data.favorites);
             AppShortcutsHelper.syncDynamicShortcuts(appCtx);
 
+            // 6b. Восстанавливаем полезные ссылки по предметам
+            new SubjectLinksManager(appCtx).replaceAll(data.subjectLinks);
+
             // 7. Восстанавливаем настройки
             boolean prefsRestored = applyUserPrefs(appCtx, data.prefs);
 
@@ -394,6 +413,14 @@ public final class BackupManager {
         }
         if (p.reducedTransparency != null) {
             prefsMgr.setReducedTransparency(p.reducedTransparency);
+            any = true;
+        }
+        if (p.glassPreset != null && !p.glassPreset.trim().isEmpty()) {
+            prefsMgr.setGlassPreset(p.glassPreset.trim());
+            any = true;
+        }
+        if (p.dynamicColorEnabled != null) {
+            prefsMgr.setDynamicColorEnabled(p.dynamicColorEnabled);
             any = true;
         }
         if (p.remindersEnabled != null) {
@@ -720,6 +747,9 @@ public final class BackupManager {
             }
             root.put("favorites", favArr);
 
+            // subjectLinks
+            root.put("subjectLinks", new JSONObject(SubjectLinksManager.serializeMap(data.subjectLinks)));
+
             // prefs
             JSONObject prefsObj = new JSONObject();
             if (data.prefs != null) {
@@ -730,6 +760,8 @@ public final class BackupManager {
                 if (data.prefs.semesterStartSpring != null) prefsObj.put("semesterStartSpring", data.prefs.semesterStartSpring);
                 if (data.prefs.themeMode != null) prefsObj.put("themeMode", data.prefs.themeMode);
                 if (data.prefs.reducedTransparency != null) prefsObj.put("reducedTransparency", data.prefs.reducedTransparency);
+                if (data.prefs.glassPreset != null) prefsObj.put("glassPreset", data.prefs.glassPreset);
+                if (data.prefs.dynamicColorEnabled != null) prefsObj.put("dynamicColorEnabled", data.prefs.dynamicColorEnabled);
                 if (data.prefs.remindersEnabled != null) prefsObj.put("remindersEnabled", data.prefs.remindersEnabled);
                 if (data.prefs.reminderMinutesBefore != null) prefsObj.put("reminderMinutesBefore", data.prefs.reminderMinutesBefore);
                 if (data.prefs.morningDigestEnabled != null) prefsObj.put("morningDigestEnabled", data.prefs.morningDigestEnabled);
@@ -879,6 +911,12 @@ public final class BackupManager {
                 }
             }
 
+            // subjectLinks
+            JSONObject linksObj = root.optJSONObject("subjectLinks");
+            if (linksObj != null) {
+                data.subjectLinks = SubjectLinksManager.deserializeMap(linksObj.toString());
+            }
+
             // prefs
             JSONObject prefsObj = root.optJSONObject("prefs");
             if (prefsObj != null) {
@@ -893,6 +931,10 @@ public final class BackupManager {
                 }
                 if (prefsObj.has("reducedTransparency") && !prefsObj.isNull("reducedTransparency")) {
                     p.reducedTransparency = prefsObj.optBoolean("reducedTransparency");
+                }
+                p.glassPreset = optNullableString(prefsObj, "glassPreset");
+                if (prefsObj.has("dynamicColorEnabled") && !prefsObj.isNull("dynamicColorEnabled")) {
+                    p.dynamicColorEnabled = prefsObj.optBoolean("dynamicColorEnabled");
                 }
                 if (prefsObj.has("remindersEnabled") && !prefsObj.isNull("remindersEnabled")) {
                     p.remindersEnabled = prefsObj.optBoolean("remindersEnabled");
@@ -935,6 +977,13 @@ public final class BackupManager {
             }
         }
         summary.excludedSubjectsCount = excludedTotal;
+        int linksTotal = 0;
+        if (data.subjectLinks != null) {
+            for (List<SubjectLinksManager.SubjectLink> list : data.subjectLinks.values()) {
+                if (list != null) linksTotal += list.size();
+            }
+        }
+        summary.subjectLinksCount = linksTotal;
         summary.prefsRestored = prefsRestored;
         summary.exportedAt = data.exportedAt;
         summary.appVersion = data.appVersion;

@@ -38,6 +38,8 @@ public final class BellScheduleDialog {
         LinearLayout llRows = view.findViewById(R.id.llBellRows);
         View btnClose = view.findViewById(R.id.btnCloseBell);
         View btnCloseHeader = view.findViewById(R.id.btnCloseBellHeader);
+        GlassSurfaceHelper.applyGlassButton(btnCloseHeader, GlassSurfaceHelper.ButtonVariant.ICON);
+        GlassSurfaceHelper.applyGlassButton(btnClose, GlassSurfaceHelper.ButtonVariant.SECONDARY);
 
         AlertDialog dialog = new MaterialAlertDialogBuilder(context)
                 .setView(view)

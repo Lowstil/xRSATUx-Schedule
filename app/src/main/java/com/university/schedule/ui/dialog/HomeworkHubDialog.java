@@ -205,6 +205,8 @@ public final class HomeworkHubDialog {
         dialog.setOnDismissListener(d -> ex.shutdown());
         btnCloseTop.setOnClickListener(v -> dialog.dismiss());
         btnCloseBottom.setOnClickListener(v -> dialog.dismiss());
+        GlassSurfaceHelper.applyGlassButton(btnCloseTop, GlassSurfaceHelper.ButtonVariant.ICON);
+        GlassSurfaceHelper.applyGlassButton(btnCloseBottom, GlassSurfaceHelper.ButtonVariant.PRIMARY);
 
         reloadFromDb.run();
 

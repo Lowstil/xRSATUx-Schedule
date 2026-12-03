@@ -21,27 +21,26 @@ import android.view.animation.LinearInterpolator;
 import androidx.annotation.NonNull;
 import androidx.annotation.Nullable;
 import androidx.annotation.RequiresApi;
-import androidx.core.content.ContextCompat;
 import androidx.core.graphics.ColorUtils;
 
-import com.university.schedule.R;
+import com.university.schedule.util.Constants;
+import com.university.schedule.util.PrefsManager;
+import com.university.schedule.util.ThemeManager;
 
 import java.util.Random;
 
 /**
  * Full-bleed animated mesh gradient backdrop for the Liquid Glass UI.
  * <ul>
- *     <li>API 33+: AGSL {@link RuntimeShader} with slow organic blobs and 2% film grain.</li>
+ *     <li>API 33+: AGSL {@link RuntimeShader} with slow organic blobs and subtle film grain.</li>
  *     <li>API 26-32: Smooth multi-stop {@link RadialGradient} layers animated via {@link ValueAnimator}
- *     with zero per-frame allocations and a tiled 2% grain overlay.</li>
+ *     with zero per-frame allocations and a tiled grain overlay.</li>
  * </ul>
- * Automatically respects DayNight colors, power-save mode, and the user's
- * {@code reduced_transparency} preference in {@code schedule_prefs}.
+ * Automatically respects DayNight colors, selectable {@link GlassPreset} palettes,
+ * Material You (Android 12+ Dynamic Color), power-save mode, and {@code reduced_transparency}.
  */
 public class AmbientBackdropView extends View {
 
-    private static final String PREFS_NAME = "schedule_prefs";
-    private static final String KEY_REDUCED_TRANSPARENCY = "reduced_transparency";
     private static final long ANIMATION_PERIOD_MS = 22_000L;
 
     private static final String AGSL_MESH_SHADER =
@@ -72,7 +71,7 @@ public class AmbientBackdropView extends View {
             "    col = mix(col, uBlob2Color, clamp(w2 * 0.75, 0.0, 1.0));\n" +
             "    col = mix(col, uBlob3Color, clamp(w3 * 0.75, 0.0, 1.0));\n" +
             "    col = mix(col, uWarmColor, clamp(uWarmth * (0.25 + 0.35 * w2), 0.0, 0.60));\n" +
-            "    float grain = (hash(fragCoord + fract(uTime) * 17.0) - 0.5) * 0.02;\n" +
+            "    float grain = (hash(fragCoord + fract(uTime) * 17.0) - 0.5) * 0.016;\n" +
             "    col.rgb = clamp(col.rgb + grain, 0.0, 1.0);\n" +
             "    return half4(col);\n" +
             "}\n";
@@ -148,18 +147,22 @@ public class AmbientBackdropView extends View {
         }
 
         prefListener = (prefs, key) -> {
-            if (KEY_REDUCED_TRANSPARENCY.equals(key)) {
+            if (PrefsManager.PREF_REDUCED_TRANSPARENCY.equals(key)
+                    || PrefsManager.PREF_GLASS_PRESET.equals(key)
+                    || PrefsManager.PREF_DYNAMIC_COLOR_ENABLED.equals(key)) {
                 reloadPreferences();
             }
         };
     }
 
     private void loadThemeColors(@NonNull Context context) {
-        baseColor = ContextCompat.getColor(context, R.color.glass_backdrop_base);
-        blob1Color = ContextCompat.getColor(context, R.color.glass_backdrop_blob1);
-        blob2Color = ContextCompat.getColor(context, R.color.glass_backdrop_blob2);
-        blob3Color = ContextCompat.getColor(context, R.color.glass_backdrop_blob3);
-        warmColor = ContextCompat.getColor(context, R.color.glass_backdrop_blob_warm);
+        boolean dark = ThemeManager.isNightMode(context);
+        GlassPreset.Palette palette = ThemeManager.resolveBackdropPalette(context, dark);
+        baseColor = palette.baseColor;
+        blob1Color = palette.blob1Color;
+        blob2Color = palette.blob2Color;
+        blob3Color = palette.blob3Color;
+        warmColor = palette.warmColor;
     }
 
     private void initGrainPaint() {
@@ -169,8 +172,7 @@ public class AmbientBackdropView extends View {
         int[] pixels = new int[size * size];
         for (int i = 0; i < pixels.length; i++) {
             int luma = random.nextBoolean() ? 255 : 0;
-            // ~2% alpha (5 / 255) to dither 8-bit gradient banding
-            pixels[i] = Color.argb(5, luma, luma, luma);
+            pixels[i] = Color.argb(4, luma, luma, luma);
         }
         noise.setPixels(pixels, 0, size, 0, 0, size, size);
         BitmapShader shader = new BitmapShader(noise, Shader.TileMode.REPEAT, Shader.TileMode.REPEAT);
@@ -178,31 +180,32 @@ public class AmbientBackdropView extends View {
     }
 
     /**
-     * Re-reads {@code reduced_transparency} from {@code schedule_prefs} and theme colors,
-     * stops or starts the ambient animation cleanly, and triggers a redraw.
+     * Re-reads preset, Material You, reduced transparency, and DayNight palette,
+     * refreshes fallback shaders, updates animation state, and redraws immediately.
      */
     public void reloadPreferences() {
         loadThemeColors(getContext());
-        int w = getWidth();
-        int h = getHeight();
-        if (w > 0 && h > 0) {
-            float radius = Math.max(w, h) * 0.65f;
-            blob1Shader = createBlobShader(radius, blob1Color);
-            blob2Shader = createBlobShader(radius * 0.95f, blob2Color);
-            blob3Shader = createBlobShader(radius * 0.90f, blob3Color);
-            warmShader = createBlobShader(radius * 0.85f, warmColor);
-
-            blob1Paint.setShader(blob1Shader);
-            blob2Paint.setShader(blob2Shader);
-            blob3Paint.setShader(blob3Shader);
-            warmPaint.setShader(warmShader);
-        }
+        rebuildFallbackShaders(getWidth(), getHeight());
 
         if (warmthAnimator == null || !warmthAnimator.isRunning()) {
             warmth = lessonActive ? 1f : 0f;
         }
         updateAnimationState();
         invalidate();
+    }
+
+    private void rebuildFallbackShaders(int w, int h) {
+        if (w <= 0 || h <= 0) return;
+        float radius = Math.max(w, h) * 0.65f;
+        blob1Shader = createBlobShader(radius, blob1Color);
+        blob2Shader = createBlobShader(radius * 0.95f, blob2Color);
+        blob3Shader = createBlobShader(radius * 0.90f, blob3Color);
+        warmShader = createBlobShader(radius * 0.85f, warmColor);
+
+        blob1Paint.setShader(blob1Shader);
+        blob2Paint.setShader(blob2Shader);
+        blob3Paint.setShader(blob3Shader);
+        warmPaint.setShader(warmShader);
     }
 
     /**
@@ -232,8 +235,9 @@ public class AmbientBackdropView extends View {
 
     private boolean shouldReduceMotionOrTransparency() {
         Context ctx = getContext();
-        SharedPreferences prefs = ctx.getSharedPreferences(PREFS_NAME, Context.MODE_PRIVATE);
-        if (prefs.getBoolean(KEY_REDUCED_TRANSPARENCY, false)) {
+        SharedPreferences prefs = ctx.getApplicationContext()
+                .getSharedPreferences(Constants.PREFS_NAME, Context.MODE_PRIVATE);
+        if (prefs.getBoolean(PrefsManager.PREF_REDUCED_TRANSPARENCY, false)) {
             return true;
         }
         PowerManager pm = (PowerManager) ctx.getSystemService(Context.POWER_SERVICE);
@@ -243,18 +247,7 @@ public class AmbientBackdropView extends View {
     @Override
     protected void onSizeChanged(int w, int h, int oldw, int oldh) {
         super.onSizeChanged(w, h, oldw, oldh);
-        if (w <= 0 || h <= 0) return;
-
-        float radius = Math.max(w, h) * 0.65f;
-        blob1Shader = createBlobShader(radius, blob1Color);
-        blob2Shader = createBlobShader(radius * 0.95f, blob2Color);
-        blob3Shader = createBlobShader(radius * 0.90f, blob3Color);
-        warmShader = createBlobShader(radius * 0.85f, warmColor);
-
-        blob1Paint.setShader(blob1Shader);
-        blob2Paint.setShader(blob2Shader);
-        blob3Paint.setShader(blob3Shader);
-        warmPaint.setShader(warmShader);
+        rebuildFallbackShaders(w, h);
     }
 
     private static RadialGradient createBlobShader(float radius, int centerColor) {
@@ -339,7 +332,7 @@ public class AmbientBackdropView extends View {
             canvas.drawRect(0f, 0f, w, h, blob3Paint);
         }
         if (warmth > 0.01f && warmShader != null) {
-            warmPaint.setAlpha(Math.round(warmth * 170f));
+            warmPaint.setAlpha(Math.round(warmth * 160f));
             warmMatrix.setTranslate(x2 * 0.85f, y1 * 1.35f);
             warmShader.setLocalMatrix(warmMatrix);
             canvas.drawRect(0f, 0f, w, h, warmPaint);
@@ -352,14 +345,16 @@ public class AmbientBackdropView extends View {
     @Override
     protected void onAttachedToWindow() {
         super.onAttachedToWindow();
-        getContext().getSharedPreferences(PREFS_NAME, Context.MODE_PRIVATE)
+        getContext().getApplicationContext()
+                .getSharedPreferences(Constants.PREFS_NAME, Context.MODE_PRIVATE)
                 .registerOnSharedPreferenceChangeListener(prefListener);
-        updateAnimationState();
+        reloadPreferences();
     }
 
     @Override
     protected void onDetachedFromWindow() {
-        getContext().getSharedPreferences(PREFS_NAME, Context.MODE_PRIVATE)
+        getContext().getApplicationContext()
+                .getSharedPreferences(Constants.PREFS_NAME, Context.MODE_PRIVATE)
                 .unregisterOnSharedPreferenceChangeListener(prefListener);
         stopAnimations();
         super.onDetachedFromWindow();

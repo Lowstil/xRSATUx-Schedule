@@ -45,12 +45,11 @@
 
         <ImageButton
             android:id="@+id/btnFavorite"
+            style="@style/Widget.UniSchedule.Button.Icon"
             android:layout_width="40dp"
             android:layout_height="40dp"
             android:layout_marginStart="6dp"
-            android:background="?attr/selectableItemBackgroundBorderless"
             android:contentDescription="В избранное"
-            android:padding="8dp"
             android:src="@drawable/ic_star_border" />
     </LinearLayout>
 </com.google.android.material.card.MaterialCardView>

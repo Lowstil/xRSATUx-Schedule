@@ -66,11 +66,14 @@ import com.university.schedule.ui.dialog.LessonNoteDialog;
 import com.university.schedule.ui.dialog.MarkAttendanceDialog;
 import com.university.schedule.ui.dialog.RoomTeacherFinderDialog;
 import com.university.schedule.ui.dialog.ScheduleDiffDialog;
+import com.university.schedule.ui.dialog.SubjectHubDialog;
+import com.university.schedule.ui.dialog.UpdateAvailableDialog;
 import com.university.schedule.ui.glass.AmbientBackdropView;
 import com.university.schedule.ui.glass.GlassSurfaceHelper;
 import com.university.schedule.ui.view.WeekGridView;
 import com.university.schedule.util.AppError;
 import com.university.schedule.util.AppShortcutsHelper;
+import com.university.schedule.util.AppUpdateManager;
 import com.university.schedule.util.AttendanceManager;
 import com.university.schedule.util.Constants;
 import com.university.schedule.util.DateUtils;
@@ -81,6 +84,7 @@ import com.university.schedule.util.PrefsManager;
 import com.university.schedule.util.RoomFormatter;
 import com.university.schedule.util.ScheduleClock;
 import com.university.schedule.util.SkippedLessonsManager;
+import com.university.schedule.util.ThemeManager;
 import com.university.schedule.widget.WidgetUpdateHelper;
 
 import java.io.File;
@@ -148,6 +152,7 @@ public class MainActivity extends AppCompatActivity {
     private final Map<String, Map<Integer, LessonNote>> weekNotesByDate = new HashMap<>();
     private ScheduleClock.State lastClockState;
     private boolean isWeekGridMode = false;
+    private boolean appliedDynamicColor = false;
     private String activeSemesterId;
     private String selType, selName;
     private int weekNum, dayIndex;
@@ -180,6 +185,8 @@ public class MainActivity extends AppCompatActivity {
 
     @Override
     protected void onCreate(Bundle s) {
+        appliedDynamicColor = ThemeManager.isDynamicColorActive(this);
+        ThemeManager.applyDynamicColorsIfEnabled(this);
         super.onCreate(s);
         EdgeToEdgeCompat.enableEdgeToEdge(this);
         setContentView(R.layout.activity_main);
@@ -339,6 +346,11 @@ public class MainActivity extends AppCompatActivity {
                 RoomTeacherFinderDialog.showForTeacher(this, teacherName));
         pagerAdapter.setOnRoomClickListener(rawRoom ->
                 BuildingInfoDialog.show(this, rawRoom));
+        pagerAdapter.setOnSubjectClickListener(item -> {
+            if (item != null && item.getSubjectName() != null && !item.getSubjectName().trim().isEmpty()) {
+                SubjectHubDialog.show(this, item.getSubjectName().trim(), this::navigateToDate);
+            }
+        });
         pagerAdapter.setOnSemesterCheckListener(semId -> {
             swipeRefresh.setRefreshing(true);
             refresh();
@@ -488,6 +500,7 @@ public class MainActivity extends AppCompatActivity {
         updateFavoritesBar();
         AppShortcutsHelper.syncDynamicShortcutsAsync(this);
         loadWeek();
+        checkForAppUpdateSilently();
 
         if (s == null && AppShortcutsHelper.hasShortcutRequest(getIntent())) {
             final Intent launchIntent = getIntent();
@@ -607,14 +620,24 @@ public class MainActivity extends AppCompatActivity {
     }
 
     private void applyGlassChrome() {
+        int accent = ThemeManager.resolveAccentColor(this);
         GlassSurfaceHelper.applyGlassCard(toolbarTitleArea, 18f, false);
         GlassSurfaceHelper.applyGlassCard(viewModeToggle, 999f, false);
         GlassSurfaceHelper.applyGlassCard(tvTodayDate, 999f, false);
         GlassSurfaceHelper.applyGlassCard(weekSwitcherCard, 20f, false);
+        GlassSurfaceHelper.applyGlassButton(btnPrev, GlassSurfaceHelper.ButtonVariant.ICON);
+        GlassSurfaceHelper.applyGlassButton(btnNext, GlassSurfaceHelper.ButtonVariant.ICON);
         GlassSurfaceHelper.applyGlassCard(semesterToastPill, 999f, true);
+        if (semesterToastPill != null) {
+            semesterToastPill.setTextColor(accent);
+        }
         GlassSurfaceHelper.applyGlassCard(staleBanner, 16f, true);
         GlassSurfaceHelper.applyGlassCard(bottomDock, 999f, false);
         GlassSurfaceHelper.applyGlassCard(dockPairs, 999f, true);
+        TextView tvDockPairs = findViewById(R.id.tvDockPairs);
+        if (tvDockPairs != null) {
+            tvDockPairs.setTextColor(accent);
+        }
         updateViewModeToggleVisuals();
         if (weekGridView != null) {
             weekGridView.refreshStyle();
@@ -640,7 +663,7 @@ public class MainActivity extends AppCompatActivity {
 
     private void updateViewModeToggleVisuals() {
         if (btnModeDay == null || btnModeWeek == null) return;
-        int accent = ContextCompat.getColor(this, R.color.glass_accent);
+        int accent = ThemeManager.resolveAccentColor(this);
         int secondary = ContextCompat.getColor(this, R.color.glass_text_secondary);
 
         if (isWeekGridMode) {
@@ -744,15 +767,25 @@ public class MainActivity extends AppCompatActivity {
         LinearLayout root = createGlassMessageDialogRoot(title, meta.toString());
         LinearLayout actions = createGlassDialogActionsRow();
 
+        TextView btnHub = createGlassDialogButton(getString(R.string.week_grid_open_subject_hub), R.color.glass_text_primary, false);
         TextView btnNote = createGlassDialogButton(getString(R.string.week_grid_open_note), R.color.glass_text_primary, false);
+        LinearLayout.LayoutParams noteLp = new LinearLayout.LayoutParams(
+                LinearLayout.LayoutParams.WRAP_CONTENT,
+                LinearLayout.LayoutParams.WRAP_CONTENT
+        );
+        noteLp.setMarginStart(dpToPx(8));
+        btnNote.setLayoutParams(noteLp);
         TextView btnJump = createGlassDialogButton(getString(R.string.week_grid_jump_to_day), R.color.glass_accent, true);
         LinearLayout.LayoutParams jumpLp = new LinearLayout.LayoutParams(
                 LinearLayout.LayoutParams.WRAP_CONTENT,
                 LinearLayout.LayoutParams.WRAP_CONTENT
         );
-        jumpLp.setMarginStart(dpToPx(10));
+        jumpLp.setMarginStart(dpToPx(8));
         btnJump.setLayoutParams(jumpLp);
 
+        if (!item.isCustom() && !title.isEmpty()) {
+            actions.addView(btnHub);
+        }
         actions.addView(btnNote);
         actions.addView(btnJump);
         root.addView(actions);
@@ -762,6 +795,10 @@ public class MainActivity extends AppCompatActivity {
                 .create();
         trackDialog(dialog);
 
+        btnHub.setOnClickListener(v -> {
+            dialog.dismiss();
+            SubjectHubDialog.show(this, title, this::navigateToDate);
+        });
         btnNote.setOnClickListener(v -> {
             dialog.dismiss();
             if (date != null) {
@@ -952,8 +989,8 @@ public class MainActivity extends AppCompatActivity {
         btnClose.setTypeface(null, Typeface.BOLD);
         btnClose.setGravity(Gravity.CENTER);
         btnClose.setTextColor(ContextCompat.getColor(this, R.color.glass_text_secondary));
-        btnClose.setPadding(dpToPx(10), dpToPx(6), dpToPx(10), dpToPx(6));
-        GlassSurfaceHelper.applyGlassCard(btnClose, 999f, false);
+        btnClose.setLayoutParams(new LinearLayout.LayoutParams(dpToPx(40), dpToPx(40)));
+        GlassSurfaceHelper.applyGlassButton(btnClose, GlassSurfaceHelper.ButtonVariant.ICON);
         header.addView(btnClose);
         root.addView(header);
 
@@ -1214,9 +1251,20 @@ public class MainActivity extends AppCompatActivity {
         btn.setText(label);
         btn.setTextSize(14);
         btn.setTypeface(null, Typeface.BOLD);
-        btn.setTextColor(ContextCompat.getColor(this, colorRes));
-        btn.setPadding(dpToPx(16), dpToPx(10), dpToPx(16), dpToPx(10));
-        GlassSurfaceHelper.applyGlassCard(btn, 999f, highlight);
+        btn.setGravity(Gravity.CENTER);
+        btn.setMinHeight(dpToPx(42));
+        btn.setPadding(dpToPx(18), dpToPx(10), dpToPx(18), dpToPx(10));
+        GlassSurfaceHelper.ButtonVariant variant;
+        if (highlight) {
+            variant = GlassSurfaceHelper.ButtonVariant.PRIMARY;
+        } else if (colorRes == R.color.glass_danger) {
+            variant = GlassSurfaceHelper.ButtonVariant.DANGER;
+        } else if (colorRes == R.color.glass_text_secondary) {
+            variant = GlassSurfaceHelper.ButtonVariant.SECONDARY;
+        } else {
+            variant = GlassSurfaceHelper.ButtonVariant.SECONDARY;
+        }
+        GlassSurfaceHelper.applyGlassButton(btn, variant);
         return btn;
     }
 
@@ -1263,9 +1311,9 @@ public class MainActivity extends AppCompatActivity {
         TextView btnAdd = new TextView(this);
         btnAdd.setText("＋");
         btnAdd.setTextSize(14);
-        btnAdd.setTextColor(ContextCompat.getColor(this, R.color.glass_text_primary));
-        btnAdd.setPadding(dpToPx(11), dpToPx(5), dpToPx(11), dpToPx(5));
-        GlassSurfaceHelper.applyGlassCard(btnAdd, 999f, false);
+        btnAdd.setGravity(Gravity.CENTER);
+        btnAdd.setPadding(dpToPx(12), dpToPx(6), dpToPx(12), dpToPx(6));
+        GlassSurfaceHelper.applyGlassButton(btnAdd, GlassSurfaceHelper.ButtonVariant.SECONDARY);
         btnAdd.setOnClickListener(v -> startActivity(new Intent(this, SelectionActivity.class)));
         llFavorites.addView(btnAdd);
     }
@@ -1490,6 +1538,10 @@ public class MainActivity extends AppCompatActivity {
     @Override
     protected void onResume() {
         super.onResume();
+        if (appliedDynamicColor != ThemeManager.isDynamicColorActive(this)) {
+            recreate();
+            return;
+        }
         if (ambientBackdrop != null) {
             ambientBackdrop.reloadPreferences();
         }
@@ -1570,8 +1622,9 @@ public class MainActivity extends AppCompatActivity {
                 GlassSurfaceHelper.applyGlassCard(pillRoot, 16f, isSelected);
             }
             if (tvName != null) {
-                tvName.setTextColor(ContextCompat.getColor(this,
-                        isSelected ? R.color.glass_accent : R.color.glass_text_secondary));
+                tvName.setTextColor(isSelected
+                        ? ThemeManager.resolveAccentColor(this)
+                        : ContextCompat.getColor(this, R.color.glass_text_secondary));
             }
             if (tvNum != null) {
                 tvNum.setTextColor(ContextCompat.getColor(this,
@@ -1624,7 +1677,7 @@ public class MainActivity extends AppCompatActivity {
                     if (badgeBg != null) badgeBg.mutate().setTint(ContextCompat.getColor(this, R.color.badge_tomorrow_bg));
                     tvBadge.setTextColor(ContextCompat.getColor(this, R.color.badge_tomorrow_text));
                 } else {
-                    int accent = ContextCompat.getColor(this, R.color.glass_accent);
+                    int accent = ThemeManager.resolveAccentColor(this);
                     if (badgeBg != null) {
                         badgeBg.mutate().setTint(
                                 androidx.core.graphics.ColorUtils.setAlphaComponent(accent, 34));
@@ -1871,6 +1924,25 @@ public class MainActivity extends AppCompatActivity {
             return true;
         }
         return false;
+    }
+
+    private void checkForAppUpdateSilently() {
+        AppUpdateManager.checkForUpdate(this, false, new AppUpdateManager.CheckCallback() {
+            @Override
+            public void onUpdateAvailable(@NonNull AppUpdateManager.ReleaseInfo release) {
+                if (isFinishing() || isDestroyed()) return;
+                AlertDialog dialog = UpdateAvailableDialog.show(MainActivity.this, release);
+                trackDialog(dialog);
+            }
+
+            @Override
+            public void onUpToDate() {
+            }
+
+            @Override
+            public void onError(@NonNull String message) {
+            }
+        });
     }
 
     private void trackDialog(Dialog dialog) {

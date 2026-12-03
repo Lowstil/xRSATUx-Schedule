@@ -7,12 +7,15 @@ import android.content.Intent;
 import android.content.pm.PackageManager;
 import android.content.res.ColorStateList;
 import android.graphics.Color;
+import android.graphics.drawable.GradientDrawable;
 import android.net.Uri;
 import android.os.Build;
 import android.os.Bundle;
 import android.text.Editable;
 import android.text.TextWatcher;
 import android.util.DisplayMetrics;
+import android.view.Gravity;
+import android.view.HapticFeedbackConstants;
 import android.view.LayoutInflater;
 import android.view.View;
 import android.widget.LinearLayout;
@@ -45,9 +48,12 @@ import com.university.schedule.notification.ReminderScheduler;
 import com.university.schedule.ui.dialog.BellScheduleDialog;
 import com.university.schedule.ui.dialog.RoomTeacherFinderDialog;
 import com.university.schedule.ui.dialog.ScheduleDiffDialog;
+import com.university.schedule.ui.dialog.UpdateAvailableDialog;
 import com.university.schedule.ui.glass.AmbientBackdropView;
+import com.university.schedule.ui.glass.GlassPreset;
 import com.university.schedule.ui.glass.GlassSurfaceHelper;
 import com.university.schedule.util.AppError;
+import com.university.schedule.util.AppUpdateManager;
 import com.university.schedule.util.BackupManager;
 import com.university.schedule.util.DateUtils;
 import com.university.schedule.util.EdgeToEdgeCompat;
@@ -86,7 +92,9 @@ public class SettingsActivity extends AppCompatActivity {
     private ActivityResultLauncher<String[]> importBackupLauncher;
     private MaterialButtonToggleGroup toggleTheme;
     private SwitchMaterial switchLessonReminder, switchMorningDigest, switchLiveLessonNotif,
-            switchAutoSync, switchReducedTransparency;
+            switchAutoSync, switchReducedTransparency, switchDynamicColor;
+    private LinearLayout llGlassPresets;
+    private TextView tvDynamicColorDesc;
     private MaterialButtonToggleGroup toggleReminderMinutes;
     private View cardExcludedSubjects;
     private AmbientBackdropView ambientBackdrop;
@@ -99,6 +107,7 @@ public class SettingsActivity extends AppCompatActivity {
 
     @Override
     protected void onCreate(Bundle s) {
+        ThemeManager.applyDynamicColorsIfEnabled(this);
         super.onCreate(s);
         EdgeToEdgeCompat.enableEdgeToEdge(this);
         setContentView(R.layout.activity_settings);
@@ -132,6 +141,9 @@ public class SettingsActivity extends AppCompatActivity {
         switchMorningDigest = findViewById(R.id.switchMorningDigest);
         switchAutoSync = findViewById(R.id.switchAutoSync);
         switchReducedTransparency = findViewById(R.id.switchReducedTransparency);
+        switchDynamicColor = findViewById(R.id.switchDynamicColor);
+        tvDynamicColorDesc = findViewById(R.id.tvDynamicColorDesc);
+        llGlassPresets = findViewById(R.id.llGlassPresets);
 
         cardExcludedSubjects = findViewById(R.id.cardExcludedSubjects);
         tvExcludedSubjectsSummary = findViewById(R.id.tvExcludedSubjectsSummary);
@@ -141,6 +153,10 @@ public class SettingsActivity extends AppCompatActivity {
         tvAboutLastUpdated = findViewById(R.id.tvAboutLastUpdated);
         if (tvAboutVersion != null) {
             tvAboutVersion.setText("Версия: v" + BuildConfig.VERSION_NAME);
+        }
+        MaterialButton btnCheckUpdates = findViewById(R.id.btnCheckUpdates);
+        if (btnCheckUpdates != null) {
+            btnCheckUpdates.setOnClickListener(v -> checkUpdatesManually(btnCheckUpdates));
         }
         View btnAboutReleases = findViewById(R.id.btnAboutReleases);
         if (btnAboutReleases != null) {
@@ -152,6 +168,14 @@ public class SettingsActivity extends AppCompatActivity {
                 } catch (Exception e) {
                     Toast.makeText(this, "Не удалось открыть браузер", Toast.LENGTH_SHORT).show();
                 }
+            });
+        }
+        View btnReplayOnboarding = findViewById(R.id.btnReplayOnboarding);
+        if (btnReplayOnboarding != null) {
+            btnReplayOnboarding.setOnClickListener(v -> {
+                Intent intent = new Intent(this, OnboardingActivity.class);
+                intent.putExtra(OnboardingActivity.EXTRA_REPLAY, true);
+                startActivity(intent);
             });
         }
 
@@ -219,16 +243,163 @@ public class SettingsActivity extends AppCompatActivity {
     private void setupGlassSettings() {
         suppressGlassCallback = true;
         switchReducedTransparency.setChecked(prefs.isReducedTransparency());
+        if (switchDynamicColor != null) {
+            boolean supported = ThemeManager.isDynamicColorSupported();
+            switchDynamicColor.setEnabled(supported);
+            switchDynamicColor.setAlpha(supported ? 1f : 0.55f);
+            switchDynamicColor.setChecked(supported && prefs.isDynamicColorEnabled());
+            if (tvDynamicColorDesc != null) {
+                tvDynamicColorDesc.setText(supported
+                        ? R.string.settings_dynamic_color_desc
+                        : R.string.settings_dynamic_color_unavailable);
+            }
+        }
         suppressGlassCallback = false;
+
+        renderGlassPresetChips();
+        applyAccentToSettings();
 
         switchReducedTransparency.setOnCheckedChangeListener((btn, isChecked) -> {
             if (suppressGlassCallback) return;
             prefs.setReducedTransparency(isChecked);
-            applyGlassCards();
-            if (ambientBackdrop != null) {
-                ambientBackdrop.reloadPreferences();
-            }
+            refreshAppearanceLive();
         });
+
+        if (switchDynamicColor != null) {
+            switchDynamicColor.setOnCheckedChangeListener((btn, isChecked) -> {
+                if (suppressGlassCallback) return;
+                if (!ThemeManager.isDynamicColorSupported()) {
+                    return;
+                }
+                prefs.setDynamicColorEnabled(isChecked);
+                refreshAppearanceLive();
+            });
+        }
+    }
+
+    private void refreshAppearanceLive() {
+        if (ambientBackdrop != null) {
+            ambientBackdrop.reloadPreferences();
+        }
+        applyGlassCards();
+        renderGlassPresetChips();
+        applyAccentToSettings();
+    }
+
+    private void applyAccentToSettings() {
+        int accent = ThemeManager.resolveAccentColor(this);
+        if (tvSelectedSemester != null) {
+            tvSelectedSemester.setTextColor(accent);
+        }
+        applyGlassButtons();
+    }
+
+    private void applyGlassButtons() {
+        GlassSurfaceHelper.applyGlassButton(btnRefresh, GlassSurfaceHelper.ButtonVariant.PRIMARY);
+        GlassSurfaceHelper.applyGlassButton(findViewById(R.id.btnCheckUpdates), GlassSurfaceHelper.ButtonVariant.PRIMARY);
+        GlassSurfaceHelper.applyGlassButton(findViewById(R.id.btnClearData), GlassSurfaceHelper.ButtonVariant.DANGER);
+
+        int[] secondaryIds = {
+                R.id.btnChangeSelection,
+                R.id.btnRoomTeacherFinder,
+                R.id.btnBellSchedule,
+                R.id.btnShowDiff,
+                R.id.btnShareSchedule,
+                R.id.btnSelectExcludedSubjects,
+                R.id.btnChangeSemester,
+                R.id.btnExportBackup,
+                R.id.btnImportBackup,
+                R.id.btnAboutReleases,
+                R.id.btnReplayOnboarding
+        };
+        for (int id : secondaryIds) {
+            GlassSurfaceHelper.applyGlassButton(findViewById(id), GlassSurfaceHelper.ButtonVariant.SECONDARY);
+        }
+
+        GlassSurfaceHelper.applyGlassToggleGroup(toggleTheme);
+        GlassSurfaceHelper.applyGlassToggleGroup(toggleReminderMinutes);
+    }
+
+    private void renderGlassPresetChips() {
+        if (llGlassPresets == null) return;
+        llGlassPresets.removeAllViews();
+
+        GlassPreset activePreset = ThemeManager.getSavedPreset(this);
+        boolean dynamicActive = ThemeManager.isDynamicColorActive(this);
+        boolean dark = ThemeManager.isNightMode(this);
+        int textPrimary = ContextCompat.getColor(this, R.color.glass_text_primary);
+        int textSecondary = ContextCompat.getColor(this, R.color.glass_text_secondary);
+        float density = getResources().getDisplayMetrics().density;
+
+        GlassPreset[] presets = GlassPreset.values();
+        for (int i = 0; i < presets.length; i++) {
+            final GlassPreset preset = presets[i];
+            boolean isSelected = !dynamicActive && preset == activePreset;
+
+            LinearLayout chip = new LinearLayout(this);
+            chip.setOrientation(LinearLayout.HORIZONTAL);
+            chip.setGravity(Gravity.CENTER_VERTICAL);
+            chip.setClickable(true);
+            chip.setFocusable(true);
+            chip.setPadding(
+                    Math.round(11f * density),
+                    Math.round(8f * density),
+                    Math.round(13f * density),
+                    Math.round(8f * density)
+            );
+
+            LinearLayout.LayoutParams chipLp = new LinearLayout.LayoutParams(
+                    LinearLayout.LayoutParams.WRAP_CONTENT,
+                    LinearLayout.LayoutParams.WRAP_CONTENT
+            );
+            if (i < presets.length - 1) {
+                chipLp.setMarginEnd(Math.round(8f * density));
+            }
+            chip.setLayoutParams(chipLp);
+
+            GlassSurfaceHelper.applyGlassCard(chip, 999f, isSelected);
+            chip.setAlpha(dynamicActive ? 0.65f : 1f);
+
+            // Circular gradient color preview swatch
+            View swatch = new View(this);
+            GradientDrawable swatchBg = new GradientDrawable(
+                    GradientDrawable.Orientation.TL_BR,
+                    new int[]{preset.swatchStart, preset.swatchEnd}
+            );
+            swatchBg.setShape(GradientDrawable.OVAL);
+            swatchBg.setStroke(
+                    Math.max(1, Math.round(1.25f * density)),
+                    dark ? 0x66FFFFFF : 0x400F172A
+            );
+            swatch.setBackground(swatchBg);
+            int swatchSize = Math.round(16f * density);
+            LinearLayout.LayoutParams swatchLp = new LinearLayout.LayoutParams(swatchSize, swatchSize);
+            swatchLp.setMarginEnd(Math.round(7f * density));
+            chip.addView(swatch, swatchLp);
+
+            TextView label = new TextView(this);
+            label.setText(preset.displayName);
+            label.setTextSize(12.5f);
+            label.setTypeface(label.getTypeface(), android.graphics.Typeface.BOLD);
+            label.setTextColor(isSelected ? preset.getPalette(dark).accentColor : (dynamicActive ? textSecondary : textPrimary));
+            chip.addView(label);
+
+            chip.setOnClickListener(v -> {
+                v.performHapticFeedback(HapticFeedbackConstants.CLOCK_TICK);
+                if (ThemeManager.isDynamicColorActive(this)) {
+                    prefs.setDynamicColorEnabled(false);
+                    if (switchDynamicColor != null) {
+                        suppressGlassCallback = true;
+                        switchDynamicColor.setChecked(false);
+                        suppressGlassCallback = false;
+                    }
+                }
+                ThemeManager.setPreset(this, preset);
+                refreshAppearanceLive();
+            });
+
+            llGlassPresets.addView(chip);
+        }
     }
 
     private void setupNotificationSettings() {
@@ -317,10 +488,7 @@ public class SettingsActivity extends AppCompatActivity {
             else if (checkedButtonId == R.id.btnThemeDark) mode = ThemeManager.MODE_DARK;
             else mode = ThemeManager.MODE_SYSTEM;
             ThemeManager.setMode(this, mode);
-            if (ambientBackdrop != null) {
-                ambientBackdrop.reloadPreferences();
-            }
-            applyGlassCards();
+            refreshAppearanceLive();
         });
     }
 
@@ -471,19 +639,14 @@ public class SettingsActivity extends AppCompatActivity {
                 com.google.android.material.R.attr.materialButtonOutlinedStyle
         );
         btnCancel.setText("Отмена");
-        btnCancel.setCornerRadius(Math.round(23f * density));
-        btnCancel.setTextColor(ContextCompat.getColor(this, R.color.glass_text_primary));
-        btnCancel.setStrokeColor(ColorStateList.valueOf(ContextCompat.getColor(this, R.color.glass_stroke_start)));
-        btnCancel.setBackgroundTintList(ColorStateList.valueOf(ContextCompat.getColor(this, R.color.glass_capsule)));
+        GlassSurfaceHelper.applyGlassButton(btnCancel, GlassSurfaceHelper.ButtonVariant.SECONDARY);
         LinearLayout.LayoutParams cancelLp = new LinearLayout.LayoutParams(0, Math.round(46f * density), 1f);
         cancelLp.setMarginEnd(Math.round(8f * density));
         actions.addView(btnCancel, cancelLp);
 
         MaterialButton btnDelete = new MaterialButton(this);
         btnDelete.setText("Удалить");
-        btnDelete.setCornerRadius(Math.round(23f * density));
-        btnDelete.setTextColor(Color.WHITE);
-        btnDelete.setBackgroundTintList(ColorStateList.valueOf(ContextCompat.getColor(this, R.color.glass_danger)));
+        GlassSurfaceHelper.applyGlassButton(btnDelete, GlassSurfaceHelper.ButtonVariant.DANGER);
         LinearLayout.LayoutParams deleteLp = new LinearLayout.LayoutParams(0, Math.round(46f * density), 1f);
         actions.addView(btnDelete, deleteLp);
 
@@ -530,6 +693,9 @@ public class SettingsActivity extends AppCompatActivity {
                 TextView tvEmpty = view.findViewById(R.id.tvExcludedEmptySearch);
                 MaterialButton btnCancel = view.findViewById(R.id.btnCancelExcludedSubjects);
                 MaterialButton btnSave = view.findViewById(R.id.btnSaveExcludedSubjects);
+                GlassSurfaceHelper.applyGlassButton(btnClose, GlassSurfaceHelper.ButtonVariant.ICON);
+                GlassSurfaceHelper.applyGlassButton(btnCancel, GlassSurfaceHelper.ButtonVariant.SECONDARY);
+                GlassSurfaceHelper.applyGlassButton(btnSave, GlassSurfaceHelper.ButtonVariant.PRIMARY);
 
                 Set<String> selectedSet = new HashSet<>(excludedManager.getExcludedSubjects(groupName));
                 updateExcludedDialogCount(tvCount, selectedSet.size(), subjects.size());
@@ -651,6 +817,37 @@ public class SettingsActivity extends AppCompatActivity {
         tvCount.setText("Выбрано: " + selectedCount + " из " + totalCount);
     }
 
+    private void checkUpdatesManually(MaterialButton btnCheckUpdates) {
+        btnCheckUpdates.setEnabled(false);
+        btnCheckUpdates.setText(R.string.update_checking);
+        AppUpdateManager.checkForUpdate(this, true, new AppUpdateManager.CheckCallback() {
+            @Override
+            public void onUpdateAvailable(@androidx.annotation.NonNull AppUpdateManager.ReleaseInfo release) {
+                if (isFinishing() || isDestroyed()) return;
+                btnCheckUpdates.setEnabled(true);
+                btnCheckUpdates.setText(R.string.update_check_button);
+                AlertDialog dialog = UpdateAvailableDialog.show(SettingsActivity.this, release);
+                trackDialog(dialog);
+            }
+
+            @Override
+            public void onUpToDate() {
+                if (isFinishing() || isDestroyed()) return;
+                btnCheckUpdates.setEnabled(true);
+                btnCheckUpdates.setText(R.string.update_check_button);
+                Toast.makeText(SettingsActivity.this, R.string.update_up_to_date, Toast.LENGTH_SHORT).show();
+            }
+
+            @Override
+            public void onError(@androidx.annotation.NonNull String message) {
+                if (isFinishing() || isDestroyed()) return;
+                btnCheckUpdates.setEnabled(true);
+                btnCheckUpdates.setText(R.string.update_check_button);
+                Toast.makeText(SettingsActivity.this, message, Toast.LENGTH_LONG).show();
+            }
+        });
+    }
+
     private void trackDialog(Dialog dialog) {
         if (dialog == null) return;
         activeDialogs.add(dialog);
@@ -748,6 +945,9 @@ public class SettingsActivity extends AppCompatActivity {
 
         suppressGlassCallback = true;
         switchReducedTransparency.setChecked(prefs.isReducedTransparency());
+        if (switchDynamicColor != null) {
+            switchDynamicColor.setChecked(ThemeManager.isDynamicColorActive(this));
+        }
         suppressGlassCallback = false;
 
         suppressReminderCallback = true;
@@ -768,6 +968,8 @@ public class SettingsActivity extends AppCompatActivity {
         }
         setupExcludedSubjects();
         applyGlassCards();
+        renderGlassPresetChips();
+        applyAccentToSettings();
         updateInfo();
     }
 
@@ -812,19 +1014,14 @@ public class SettingsActivity extends AppCompatActivity {
                 com.google.android.material.R.attr.materialButtonOutlinedStyle
         );
         btnCancel.setText("Отмена");
-        btnCancel.setCornerRadius(Math.round(23f * density));
-        btnCancel.setTextColor(ContextCompat.getColor(this, R.color.glass_text_primary));
-        btnCancel.setStrokeColor(ColorStateList.valueOf(ContextCompat.getColor(this, R.color.glass_stroke_start)));
-        btnCancel.setBackgroundTintList(ColorStateList.valueOf(ContextCompat.getColor(this, R.color.glass_capsule)));
+        GlassSurfaceHelper.applyGlassButton(btnCancel, GlassSurfaceHelper.ButtonVariant.SECONDARY);
         LinearLayout.LayoutParams cancelLp = new LinearLayout.LayoutParams(0, Math.round(46f * density), 1f);
         cancelLp.setMarginEnd(Math.round(8f * density));
         actions.addView(btnCancel, cancelLp);
 
         MaterialButton btnChoose = new MaterialButton(this);
         btnChoose.setText("Выбрать файл");
-        btnChoose.setCornerRadius(Math.round(23f * density));
-        btnChoose.setTextColor(Color.WHITE);
-        btnChoose.setBackgroundTintList(ColorStateList.valueOf(ContextCompat.getColor(this, R.color.glass_accent)));
+        GlassSurfaceHelper.applyGlassButton(btnChoose, GlassSurfaceHelper.ButtonVariant.PRIMARY);
         LinearLayout.LayoutParams chooseLp = new LinearLayout.LayoutParams(0, Math.round(46f * density), 1f);
         actions.addView(btnChoose, chooseLp);
 
@@ -875,9 +1072,7 @@ public class SettingsActivity extends AppCompatActivity {
 
         MaterialButton btnOk = new MaterialButton(this);
         btnOk.setText("Готово");
-        btnOk.setCornerRadius(Math.round(23f * density));
-        btnOk.setTextColor(Color.WHITE);
-        btnOk.setBackgroundTintList(ColorStateList.valueOf(ContextCompat.getColor(this, R.color.glass_accent)));
+        GlassSurfaceHelper.applyGlassButton(btnOk, GlassSurfaceHelper.ButtonVariant.PRIMARY);
         LinearLayout.LayoutParams okLp = new LinearLayout.LayoutParams(
                 LinearLayout.LayoutParams.MATCH_PARENT,
                 Math.round(46f * density)

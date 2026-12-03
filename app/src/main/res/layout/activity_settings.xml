@@ -78,7 +78,7 @@
 
                         <com.google.android.material.button.MaterialButton
                             android:id="@+id/btnChangeSelection"
-                            style="@style/Widget.UniSchedule.Button.Outlined"
+                            style="@style/Widget.UniSchedule.Button.Secondary"
                             android:layout_width="wrap_content"
                             android:layout_height="wrap_content"
                             android:layout_marginTop="8dp"
@@ -121,7 +121,7 @@
 
                         <com.google.android.material.button.MaterialButton
                             android:id="@+id/btnRoomTeacherFinder"
-                            style="@style/Widget.UniSchedule.Button.Outlined"
+                            style="@style/Widget.UniSchedule.Button.Secondary"
                             android:layout_width="match_parent"
                             android:layout_height="wrap_content"
                             android:layout_marginTop="10dp"
@@ -129,18 +129,18 @@
 
                         <com.google.android.material.button.MaterialButton
                             android:id="@+id/btnBellSchedule"
-                            style="@style/Widget.UniSchedule.Button.Outlined"
+                            style="@style/Widget.UniSchedule.Button.Secondary"
                             android:layout_width="match_parent"
                             android:layout_height="wrap_content"
-                            android:layout_marginTop="6dp"
+                            android:layout_marginTop="8dp"
                             android:text="Расписание звонков пар и перемен" />
 
                         <com.google.android.material.button.MaterialButton
                             android:id="@+id/btnShowDiff"
-                            style="@style/Widget.UniSchedule.Button.Outlined"
+                            style="@style/Widget.UniSchedule.Button.Secondary"
                             android:layout_width="match_parent"
                             android:layout_height="wrap_content"
-                            android:layout_marginTop="6dp"
+                            android:layout_marginTop="8dp"
                             android:text="Что изменилось в расписании?" />
                     </LinearLayout>
                 </com.google.android.material.card.MaterialCardView>
@@ -180,7 +180,7 @@
 
                         <com.google.android.material.button.MaterialButton
                             android:id="@+id/btnShareSchedule"
-                            style="@style/Widget.UniSchedule.Button.Outlined"
+                            style="@style/Widget.UniSchedule.Button.Secondary"
                             android:layout_width="match_parent"
                             android:layout_height="wrap_content"
                             android:layout_marginTop="8dp"
@@ -223,7 +223,7 @@
 
                         <com.google.android.material.button.MaterialButton
                             android:id="@+id/btnSelectExcludedSubjects"
-                            style="@style/Widget.UniSchedule.Button.Outlined"
+                            style="@style/Widget.UniSchedule.Button.Secondary"
                             android:layout_width="match_parent"
                             android:layout_height="wrap_content"
                             android:layout_marginTop="8dp"
@@ -292,7 +292,7 @@
 
                             <com.google.android.material.button.MaterialButton
                                 android:id="@+id/btnReminder10"
-                                style="@style/Widget.UniSchedule.Button.Outlined"
+                                style="@style/Widget.UniSchedule.Button.Toggle"
                                 android:layout_width="0dp"
                                 android:layout_height="wrap_content"
                                 android:layout_weight="1"
@@ -301,7 +301,7 @@
 
                             <com.google.android.material.button.MaterialButton
                                 android:id="@+id/btnReminder15"
-                                style="@style/Widget.UniSchedule.Button.Outlined"
+                                style="@style/Widget.UniSchedule.Button.Toggle"
                                 android:layout_width="0dp"
                                 android:layout_height="wrap_content"
                                 android:layout_weight="1"
@@ -310,7 +310,7 @@
 
                             <com.google.android.material.button.MaterialButton
                                 android:id="@+id/btnReminder30"
-                                style="@style/Widget.UniSchedule.Button.Outlined"
+                                style="@style/Widget.UniSchedule.Button.Toggle"
                                 android:layout_width="0dp"
                                 android:layout_height="wrap_content"
                                 android:layout_weight="1"
@@ -389,7 +389,7 @@
 
                         <com.google.android.material.button.MaterialButton
                             android:id="@+id/btnChangeSemester"
-                            style="@style/Widget.UniSchedule.Button.Outlined"
+                            style="@style/Widget.UniSchedule.Button.Secondary"
                             android:layout_width="wrap_content"
                             android:layout_height="wrap_content"
                             android:layout_marginTop="8dp"
@@ -431,7 +431,7 @@
 
                             <com.google.android.material.button.MaterialButton
                                 android:id="@+id/btnThemeSystem"
-                                style="@style/Widget.UniSchedule.Button.Outlined"
+                                style="@style/Widget.UniSchedule.Button.Toggle"
                                 android:layout_width="0dp"
                                 android:layout_height="wrap_content"
                                 android:layout_weight="1"
@@ -440,7 +440,7 @@
 
                             <com.google.android.material.button.MaterialButton
                                 android:id="@+id/btnThemeLight"
-                                style="@style/Widget.UniSchedule.Button.Outlined"
+                                style="@style/Widget.UniSchedule.Button.Toggle"
                                 android:layout_width="0dp"
                                 android:layout_height="wrap_content"
                                 android:layout_weight="1"
@@ -449,7 +449,7 @@
 
                             <com.google.android.material.button.MaterialButton
                                 android:id="@+id/btnThemeDark"
-                                style="@style/Widget.UniSchedule.Button.Outlined"
+                                style="@style/Widget.UniSchedule.Button.Toggle"
                                 android:layout_width="0dp"
                                 android:layout_height="wrap_content"
                                 android:layout_weight="1"
@@ -457,12 +457,55 @@
                                 android:textSize="12sp" />
                         </com.google.android.material.button.MaterialButtonToggleGroup>
 
+                        <TextView
+                            android:layout_width="wrap_content"
+                            android:layout_height="wrap_content"
+                            android:layout_marginTop="16dp"
+                            android:text="@string/settings_glass_preset_title"
+                            android:textColor="@color/glass_text_secondary"
+                            android:textSize="12sp" />
+
+                        <HorizontalScrollView
+                            android:id="@+id/hsvGlassPresets"
+                            android:layout_width="match_parent"
+                            android:layout_height="wrap_content"
+                            android:layout_marginTop="8dp"
+                            android:clipToPadding="false"
+                            android:overScrollMode="never"
+                            android:scrollbars="none">
+
+                            <LinearLayout
+                                android:id="@+id/llGlassPresets"
+                                android:layout_width="wrap_content"
+                                android:layout_height="wrap_content"
+                                android:gravity="center_vertical"
+                                android:orientation="horizontal" />
+                        </HorizontalScrollView>
+
+                        <com.google.android.material.switchmaterial.SwitchMaterial
+                            android:id="@+id/switchDynamicColor"
+                            android:layout_width="match_parent"
+                            android:layout_height="wrap_content"
+                            android:layout_marginTop="14dp"
+                            android:text="@string/settings_dynamic_color_title"
+                            android:textColor="@color/glass_text_primary"
+                            android:textSize="14sp" />
+
+                        <TextView
+                            android:id="@+id/tvDynamicColorDesc"
+                            android:layout_width="match_parent"
+                            android:layout_height="wrap_content"
+                            android:layout_marginTop="2dp"
+                            android:text="@string/settings_dynamic_color_desc"
+                            android:textColor="@color/glass_text_secondary"
+                            android:textSize="12sp" />
+
                         <com.google.android.material.switchmaterial.SwitchMaterial
                             android:id="@+id/switchReducedTransparency"
                             android:layout_width="match_parent"
                             android:layout_height="wrap_content"
                             android:layout_marginTop="12dp"
-                            android:text="Интенсивность стекла (Уменьшить прозрачность)"
+                            android:text="@string/settings_reduced_transparency"
                             android:textColor="@color/glass_text_primary"
                             android:textSize="14sp" />
                     </LinearLayout>
@@ -511,7 +554,7 @@
 
                         <com.google.android.material.button.MaterialButton
                             android:id="@+id/btnExportBackup"
-                            style="@style/Widget.UniSchedule.Button.Outlined"
+                            style="@style/Widget.UniSchedule.Button.Secondary"
                             android:layout_width="match_parent"
                             android:layout_height="wrap_content"
                             android:layout_marginTop="10dp"
@@ -519,10 +562,10 @@
 
                         <com.google.android.material.button.MaterialButton
                             android:id="@+id/btnImportBackup"
-                            style="@style/Widget.UniSchedule.Button.Outlined"
+                            style="@style/Widget.UniSchedule.Button.Secondary"
                             android:layout_width="match_parent"
                             android:layout_height="wrap_content"
-                            android:layout_marginTop="6dp"
+                            android:layout_marginTop="8dp"
                             android:text="@string/settings_backup_import" />
                     </LinearLayout>
                 </com.google.android.material.card.MaterialCardView>
@@ -569,6 +612,7 @@
 
                         <com.google.android.material.button.MaterialButton
                             android:id="@+id/btnRefreshSchedule"
+                            style="@style/Widget.UniSchedule.Button.Primary"
                             android:layout_width="match_parent"
                             android:layout_height="wrap_content"
                             android:layout_marginTop="12dp"
@@ -576,13 +620,11 @@
 
                         <com.google.android.material.button.MaterialButton
                             android:id="@+id/btnClearData"
-                            style="@style/Widget.UniSchedule.Button.Outlined"
+                            style="@style/Widget.UniSchedule.Button.Danger"
                             android:layout_width="match_parent"
                             android:layout_height="wrap_content"
                             android:layout_marginTop="8dp"
-                            android:text="@string/settings_clear"
-                            android:textColor="@color/glass_danger"
-                            app:strokeColor="@color/glass_danger" />
+                            android:text="@string/settings_clear" />
                     </LinearLayout>
                 </com.google.android.material.card.MaterialCardView>
 
@@ -628,12 +670,28 @@
                             android:textSize="13sp" />
 
                         <com.google.android.material.button.MaterialButton
-                            android:id="@+id/btnAboutReleases"
-                            style="@style/Widget.UniSchedule.Button.Outlined"
+                            android:id="@+id/btnCheckUpdates"
+                            style="@style/Widget.UniSchedule.Button.Primary"
                             android:layout_width="match_parent"
                             android:layout_height="wrap_content"
-                            android:layout_marginTop="10dp"
+                            android:layout_marginTop="12dp"
+                            android:text="@string/update_check_button" />
+
+                        <com.google.android.material.button.MaterialButton
+                            android:id="@+id/btnAboutReleases"
+                            style="@style/Widget.UniSchedule.Button.Secondary"
+                            android:layout_width="match_parent"
+                            android:layout_height="wrap_content"
+                            android:layout_marginTop="8dp"
                             android:text="Что нового и релизы (GitHub)" />
+
+                        <com.google.android.material.button.MaterialButton
+                            android:id="@+id/btnReplayOnboarding"
+                            style="@style/Widget.UniSchedule.Button.Secondary"
+                            android:layout_width="match_parent"
+                            android:layout_height="wrap_content"
+                            android:layout_marginTop="8dp"
+                            android:text="@string/onboarding_replay_button" />
                     </LinearLayout>
                 </com.google.android.material.card.MaterialCardView>
             </LinearLayout>

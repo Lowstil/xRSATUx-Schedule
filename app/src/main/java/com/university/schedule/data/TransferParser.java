@@ -4,15 +4,6 @@ import android.util.Log;
 
 import com.university.schedule.model.TransferItem;
 
-import org.apache.poi.ss.usermodel.Cell;
-import org.apache.poi.ss.usermodel.CellType;
-import org.apache.poi.ss.usermodel.DateUtil;
-import org.apache.poi.ss.usermodel.Row;
-import org.apache.poi.ss.usermodel.Sheet;
-import org.apache.poi.ss.usermodel.Workbook;
-import org.apache.poi.xssf.usermodel.XSSFWorkbook;
-
-import java.io.IOException;
 import java.io.InputStream;
 import java.time.LocalDate;
 import java.util.ArrayList;
@@ -50,37 +41,41 @@ public class TransferParser {
 
     public List<TransferItem> parse(InputStream in) throws Exception {
         List<TransferItem> result = new ArrayList<>();
-        try (Workbook wb = new XSSFWorkbook(new BoundedInputStream(in, MAX_XLSX_SIZE_BYTES))) {
-            Sheet transfers = findSheet(wb, "Перенос");
-            if (transfers != null) {
-                result.addAll(parseTransfersSheet(transfers));
-            } else {
-                Log.w(TAG, "Лист \"Переносы\" не найден");
-            }
-            Sheet rooms = findSheet(wb, "Аудитор");
-            if (rooms != null) {
-                result.addAll(parseRoomsSheet(rooms));
-            } else {
-                Log.w(TAG, "Лист \"Аудитории\" не найден (необязательный)");
-            }
+        LiteXlsxReader.WorkbookData wb = LiteXlsxReader.open(
+                in, MAX_XLSX_SIZE_BYTES,
+                LiteXlsxReader.DEFAULT_MAX_UNCOMPRESSED_BYTES,
+                LiteXlsxReader.DEFAULT_MAX_ENTRIES);
+        boolean date1904 = wb.isDate1904();
+
+        int transfersIdx = findSheetIndex(wb, "Перенос");
+        if (transfersIdx >= 0) {
+            result.addAll(parseTransfersSheet(wb.readSheet(transfersIdx, true), date1904));
+        } else {
+            Log.w(TAG, "Лист \"Переносы\" не найден");
+        }
+        int roomsIdx = findSheetIndex(wb, "Аудитор");
+        if (roomsIdx >= 0) {
+            result.addAll(parseRoomsSheet(wb.readSheet(roomsIdx, true), date1904));
+        } else {
+            Log.w(TAG, "Лист \"Аудитории\" не найден (необязательный)");
         }
         Log.d(TAG, "Распознано переносов/замен: " + result.size());
         return result;
     }
 
     /** Ищет лист, чьё имя содержит фрагмент (без учёта регистра) — устойчиво к вариациям названия. */
-    private Sheet findSheet(Workbook wb, String nameContains) {
+    private int findSheetIndex(LiteXlsxReader.WorkbookData wb, String nameContains) {
         String lowContains = nameContains.toLowerCase(Locale.ROOT);
         for (int i = 0; i < wb.getNumberOfSheets(); i++) {
             String name = wb.getSheetName(i);
             if (name != null && name.toLowerCase(Locale.ROOT).contains(lowContains)) {
-                return wb.getSheetAt(i);
+                return i;
             }
         }
-        return null;
+        return -1;
     }
 
-    private List<TransferItem> parseTransfersSheet(Sheet sheet) {
+    private List<TransferItem> parseTransfersSheet(LiteXlsxReader.SheetData sheet, boolean date1904) {
         List<TransferItem> out = new ArrayList<>();
         int headerRow = findHeaderRow(sheet, 0, "ФИО преподавателя");
         if (headerRow < 0) {
@@ -89,7 +84,7 @@ public class TransferParser {
         }
         long nextLinkId = 1;
         for (int r = headerRow + 1; r <= sheet.getLastRowNum(); r++) {
-            Row row = sheet.getRow(r);
+            LiteXlsxReader.RowData row = sheet.getRow(r);
             if (row == null) continue;
 
             String teacher = trim(getStr(row.getCell(0)));
@@ -97,9 +92,9 @@ public class TransferParser {
             String group = trim(getStr(row.getCell(2)));
             if (teacher.isEmpty() && subject.isEmpty() && group.isEmpty()) continue; // пустая строка
 
-            LocalDate removalDate = getDate(row.getCell(3));
+            LocalDate removalDate = getDate(row.getCell(3), date1904);
             int removalLesson = parseLessonNumber(getStr(row.getCell(4)));
-            LocalDate additionDate = getDate(row.getCell(5));
+            LocalDate additionDate = getDate(row.getCell(5), date1904);
             int additionLesson = parseLessonNumber(getStr(row.getCell(6)));
             String substitute = trim(getStr(row.getCell(7)));
             String room = trim(getStr(row.getCell(8)));
@@ -142,7 +137,7 @@ public class TransferParser {
         return out;
     }
 
-    private List<TransferItem> parseRoomsSheet(Sheet sheet) {
+    private List<TransferItem> parseRoomsSheet(LiteXlsxReader.SheetData sheet, boolean date1904) {
         List<TransferItem> out = new ArrayList<>();
         int headerRow = findHeaderRow(sheet, 0, "Дата проведения");
         if (headerRow < 0) {
@@ -150,10 +145,10 @@ public class TransferParser {
             return out;
         }
         for (int r = headerRow + 1; r <= sheet.getLastRowNum(); r++) {
-            Row row = sheet.getRow(r);
+            LiteXlsxReader.RowData row = sheet.getRow(r);
             if (row == null) continue;
 
-            LocalDate date = getDate(row.getCell(0));
+            LocalDate date = getDate(row.getCell(0), date1904);
             int lesson = parseLessonNumber(getStr(row.getCell(1)));
             String teacher = trim(getStr(row.getCell(2)));
             String subject = trim(getStr(row.getCell(4)));
@@ -177,11 +172,11 @@ public class TransferParser {
         return out;
     }
 
-    private int findHeaderRow(Sheet sheet, int col, String expectedContains) {
+    private int findHeaderRow(LiteXlsxReader.SheetData sheet, int col, String expectedContains) {
         int limit = Math.min(9, sheet.getLastRowNum() + 1);
         String expectedLow = expectedContains.toLowerCase(Locale.ROOT);
         for (int r = 0; r < limit; r++) {
-            Row row = sheet.getRow(r);
+            LiteXlsxReader.RowData row = sheet.getRow(r);
             if (row == null) continue;
             String v = trim(getStr(row.getCell(col)));
             if (v.toLowerCase(Locale.ROOT).contains(expectedLow)) return r;
@@ -209,17 +204,17 @@ public class TransferParser {
         java.time.format.DateTimeFormatter.ofPattern("dd.MM.yy")
     };
 
-    private LocalDate getDate(Cell cell) {
+    private LocalDate getDate(LiteXlsxReader.CellValue cell, boolean date1904) {
         if (cell == null) return null;
         try {
-            if (cell.getCellType() == CellType.NUMERIC) {
-                double val = cell.getNumericCellValue();
-                if (DateUtil.isCellDateFormatted(cell) || (val >= 35000 && val <= 70000)) {
-                    return DateUtil.getLocalDateTime(val).toLocalDate();
+            if (cell.type == LiteXlsxReader.CellType.NUMERIC) {
+                double val = cell.numericValue;
+                if (cell.dateFormatted || (val >= 35000 && val <= 70000)) {
+                    return LiteXlsxReader.excelSerialToLocalDate(val, date1904);
                 }
             }
-            if (cell.getCellType() == CellType.STRING) {
-                String s = cell.getStringCellValue();
+            if (cell.type == LiteXlsxReader.CellType.STRING) {
+                String s = cell.stringValue;
                 if (s == null || s.trim().isEmpty()) return null;
                 String clean = s.trim();
                 for (java.time.format.DateTimeFormatter df : DATE_FORMATTERS) {
@@ -242,72 +237,11 @@ public class TransferParser {
         return s == null ? "" : s.trim();
     }
 
-    private String getStr(Cell cell) {
+    private String getStr(LiteXlsxReader.CellValue cell) {
         if (cell == null) return null;
-        try {
-            if (cell.getCellType() == CellType.STRING) return cell.getStringCellValue();
-            if (cell.getCellType() == CellType.NUMERIC) {
-                if (DateUtil.isCellDateFormatted(cell)) return null; // даты читаются через getDate()
-                return String.valueOf((int) cell.getNumericCellValue());
-            }
-            if (cell.getCellType() == CellType.BOOLEAN) return String.valueOf(cell.getBooleanCellValue());
-            if (cell.getCellType() == CellType.FORMULA) {
-                try { return cell.getStringCellValue(); }
-                catch (Exception e) {
-                    try { return String.valueOf((int) cell.getNumericCellValue()); }
-                    catch (Exception e2) { return null; }
-                }
-            }
-        } catch (Exception e) {
-            return null;
+        if (cell.type == LiteXlsxReader.CellType.NUMERIC && cell.dateFormatted) {
+            return null; // даты читаются через getDate()
         }
-        return null;
-    }
-
-    /** Тот же предохранитель от аномально больших файлов, что и в ExcelParser. */
-    private static final class BoundedInputStream extends InputStream {
-        private final InputStream delegate;
-        private final long maxBytes;
-        private long readSoFar;
-
-        BoundedInputStream(InputStream delegate, long maxBytes) {
-            this.delegate = delegate;
-            this.maxBytes = maxBytes;
-        }
-
-        @Override
-        public int read() throws IOException {
-            checkLimit(1);
-            int b = delegate.read();
-            if (b != -1) readSoFar++;
-            return b;
-        }
-
-        @Override
-        public int read(byte[] b, int off, int len) throws IOException {
-            if (len <= 0) return delegate.read(b, off, len);
-            long remaining = maxBytes - readSoFar;
-            if (remaining <= 0) {
-                if (delegate.read() != -1) {
-                    throw new IOException("Файл переносов превышает допустимый размер (" + maxBytes + " байт)");
-                }
-                return -1;
-            }
-            int toRead = (int) Math.min(len, remaining);
-            int n = delegate.read(b, off, toRead);
-            if (n > 0) readSoFar += n;
-            return n;
-        }
-
-        private void checkLimit(int about) throws IOException {
-            if (readSoFar + about > maxBytes) {
-                throw new IOException("Файл переносов превышает допустимый размер (" + maxBytes + " байт)");
-            }
-        }
-
-        @Override
-        public void close() throws IOException {
-            delegate.close();
-        }
+        return cell.asDisplayString();
     }
 }

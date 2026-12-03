@@ -55,6 +55,8 @@ public final class MarkAttendanceDialog {
         TextView tvBtnAttendedTitle = dialogView.findViewById(R.id.tvBtnAttendedTitle);
         View cardSkipped = dialogView.findViewById(R.id.cardMarkSkipped);
         MaterialButton btnReset = dialogView.findViewById(R.id.btnResetMark);
+        GlassSurfaceHelper.applyGlassButton(btnClose, GlassSurfaceHelper.ButtonVariant.ICON);
+        GlassSurfaceHelper.applyGlassButton(btnReset, GlassSurfaceHelper.ButtonVariant.GHOST);
 
         tvSubject.setText(item.getSubjectName());
         int dow = DateUtils.toScheduleDayOfWeek(date);

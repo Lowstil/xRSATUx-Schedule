@@ -67,6 +67,12 @@ public final class LessonNoteDialog {
         View btnCancel = dialogView.findViewById(R.id.btnCancelNote);
         View btnSave = dialogView.findViewById(R.id.btnSaveNote);
 
+        GlassSurfaceHelper.applyGlassButton(btnRemovePhoto, GlassSurfaceHelper.ButtonVariant.DANGER);
+        GlassSurfaceHelper.applyGlassButton(btnAttachPhoto, GlassSurfaceHelper.ButtonVariant.SECONDARY);
+        GlassSurfaceHelper.applyGlassButton(btnDelete, GlassSurfaceHelper.ButtonVariant.DANGER);
+        GlassSurfaceHelper.applyGlassButton(btnCancel, GlassSurfaceHelper.ButtonVariant.SECONDARY);
+        GlassSurfaceHelper.applyGlassButton(btnSave, GlassSurfaceHelper.ButtonVariant.PRIMARY);
+
         tvSubject.setText(item.getSubjectName());
         String det = item.getLessonNumber() + " пара · " + DateUtils.formatDisplayDate(date);
         if (item.getRoom() != null && !item.getRoom().isEmpty()) {

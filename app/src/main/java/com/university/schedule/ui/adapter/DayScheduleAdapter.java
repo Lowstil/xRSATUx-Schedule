@@ -31,6 +31,7 @@ import com.university.schedule.util.DateUtils;
 import com.university.schedule.util.RoomFormatter;
 import com.university.schedule.util.ScheduleClock;
 import com.university.schedule.util.SkippedLessonsManager;
+import com.university.schedule.util.ThemeManager;
 
 import java.time.Duration;
 import java.time.LocalDate;
@@ -63,19 +64,21 @@ public class DayScheduleAdapter extends RecyclerView.Adapter<RecyclerView.ViewHo
         void onRoomClicked(String rawRoom);
     }
 
+    public interface OnSubjectClickListener {
+        void onSubjectClicked(ScheduleItem item);
+    }
+
     private static final int TYPE_LESSON = 0;
     private static final int TYPE_WINDOW = 1;
 
     private static final DateTimeFormatter TF = DateTimeFormatter.ofPattern("H:mm");
-    private static final float BOX_ALPHA_LIGHT = 0.20f;
+    private static final float BOX_ALPHA_LIGHT = 0.14f;
     private static final float BOX_ALPHA_DARK = 0.28f;
-    private static final float ROOM_ALPHA_LIGHT = 0.14f;
+    private static final float ROOM_ALPHA_LIGHT = 0.12f;
     private static final float ROOM_ALPHA_DARK = 0.22f;
-    private static final int PRIMARY_LIGHT = 0xFF4361EE;
-    private static final int PRIMARY_DARK = 0xFF6C8CFF;
-    private static final int TRANSFER_LIGHT = 0xFFB26A00;
+    private static final int TRANSFER_LIGHT = 0xFFB45309;
     private static final int TRANSFER_DARK = 0xFFF3A96B;
-    private static final int CANCELLED_LIGHT = 0xFF9E9E9E;
+    private static final int CANCELLED_LIGHT = 0xFF64748B;
     private static final int CANCELLED_DARK = 0xFF7C8098;
 
     private interface RowItem {
@@ -123,6 +126,7 @@ public class DayScheduleAdapter extends RecyclerView.Adapter<RecyclerView.ViewHo
     private OnLessonLongClickListener lessonLongClickListener;
     private OnTeacherClickListener teacherClickListener;
     private OnRoomClickListener roomClickListener;
+    private OnSubjectClickListener subjectClickListener;
     private Set<String> excludedSubjects = new HashSet<>();
     private SkippedLessonsManager skippedLessonsManager;
     private AttendanceManager attendanceManager;
@@ -151,6 +155,10 @@ public class DayScheduleAdapter extends RecyclerView.Adapter<RecyclerView.ViewHo
 
     public void setOnRoomClickListener(OnRoomClickListener l) {
         this.roomClickListener = l;
+    }
+
+    public void setOnSubjectClickListener(OnSubjectClickListener l) {
+        this.subjectClickListener = l;
     }
 
     public void updateData(List<ScheduleItem> n) {
@@ -322,7 +330,7 @@ public class DayScheduleAdapter extends RecyclerView.Adapter<RecyclerView.ViewHo
         boolean dark = isNightMode(ctx);
         float boxAlpha = dark ? BOX_ALPHA_DARK : BOX_ALPHA_LIGHT;
         float roomAlpha = dark ? ROOM_ALPHA_DARK : ROOM_ALPHA_LIGHT;
-        int primary = dark ? PRIMARY_DARK : PRIMARY_LIGHT;
+        int primary = ThemeManager.resolveAccentColor(ctx);
         int n = it.getLessonNumber();
 
         h.tvLessonNumber.setText(String.valueOf(n));
@@ -340,6 +348,17 @@ public class DayScheduleAdapter extends RecyclerView.Adapter<RecyclerView.ViewHo
         }
 
         h.tvSubject.setText(it.getSubjectName());
+        if (subjectClickListener != null && !it.isCustom()
+                && it.getSubjectName() != null && !it.getSubjectName().trim().isEmpty()) {
+            h.tvSubject.setClickable(true);
+            h.tvSubject.setOnClickListener(v -> {
+                v.performHapticFeedback(HapticFeedbackConstants.KEYBOARD_TAP);
+                subjectClickListener.onSubjectClicked(it);
+            });
+        } else {
+            h.tvSubject.setOnClickListener(null);
+            h.tvSubject.setClickable(false);
+        }
         if (h.tvCustomBadge != null) {
             if (it.isCustom()) {
                 int customColor = dark ? 0xFFA78BFA : 0xFF7C3AED;
@@ -424,6 +443,7 @@ public class DayScheduleAdapter extends RecyclerView.Adapter<RecyclerView.ViewHo
         String spec = it.getWeekSpec();
         if (spec != null && !spec.isEmpty() && !"1-18".equals(spec)) {
             h.tvWeekRange.setText("недели " + spec);
+            h.tvWeekRange.setTextColor(primary);
             h.tvWeekRange.setVisibility(View.VISIBLE);
         } else {
             h.tvWeekRange.setVisibility(View.GONE);
@@ -528,7 +548,7 @@ public class DayScheduleAdapter extends RecyclerView.Adapter<RecyclerView.ViewHo
             } else {
                 h.tvNoteText.setPaintFlags(h.tvNoteText.getPaintFlags() & ~Paint.STRIKE_THRU_TEXT_FLAG);
                 h.tvNoteText.setTextColor(ContextCompat.getColor(ctx, R.color.glass_text_primary));
-                h.ivNoteIcon.setColorFilter(ContextCompat.getColor(ctx, R.color.glass_accent));
+                h.ivNoteIcon.setColorFilter(primary);
             }
             if (noteItem.getImagePath() != null && !noteItem.getImagePath().isEmpty()
                     && new java.io.File(noteItem.getImagePath()).exists()) {
@@ -659,7 +679,7 @@ public class DayScheduleAdapter extends RecyclerView.Adapter<RecyclerView.ViewHo
             va.start();
             h.indicator.setTag(va);
         } else if (isNext) {
-            int nextAccent = ContextCompat.getColor(ctx, R.color.glass_accent);
+            int nextAccent = primary;
 
             h.stateRow.setVisibility(View.VISIBLE);
             if (h.tvLiveBadge != null) {
@@ -782,17 +802,17 @@ public class DayScheduleAdapter extends RecyclerView.Adapter<RecyclerView.ViewHo
     }
 
     private static int typeColor(String type, boolean dark) {
-        if (type == null) return dark ? 0xFF8A8E9E : 0xFF616161;
+        if (type == null) return dark ? 0xFF94A3B8 : 0xFF475569;
         String t = type.trim();
         if (t.equalsIgnoreCase(Constants.LESSON_TYPE_LECTURE) || t.equalsIgnoreCase(Constants.LESSON_TYPE_ONLINE_LECTURE))
-            return dark ? 0xFF6C8CFF : 0xFF4361EE;
+            return dark ? 0xFF6C8CFF : 0xFF2B50D8;
         if (t.equalsIgnoreCase(Constants.LESSON_TYPE_PRACTICE) || t.equalsIgnoreCase(Constants.LESSON_TYPE_ONLINE_PRACTICE))
-            return dark ? 0xFF34D399 : 0xFF059669;
+            return dark ? 0xFF34D399 : 0xFF047857;
         if (t.equalsIgnoreCase(Constants.LESSON_TYPE_LAB))
-            return dark ? 0xFFFBBF24 : 0xFFD97706;
+            return dark ? 0xFFFBBF24 : 0xFFB45309;
         if (t.equalsIgnoreCase(Constants.LESSON_TYPE_EXAM))
-            return dark ? 0xFFF87171 : 0xFFDC2626;
-        return dark ? 0xFF8A8E9E : 0xFF616161;
+            return dark ? 0xFFF87171 : 0xFFC81E1E;
+        return dark ? 0xFF94A3B8 : 0xFF475569;
     }
 
     private static String shortType(String type) {
