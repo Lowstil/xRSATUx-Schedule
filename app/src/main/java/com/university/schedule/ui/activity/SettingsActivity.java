@@ -48,6 +48,7 @@ import com.university.schedule.notification.ReminderScheduler;
 import com.university.schedule.ui.dialog.BellScheduleDialog;
 import com.university.schedule.ui.dialog.RoomTeacherFinderDialog;
 import com.university.schedule.ui.dialog.ScheduleDiffDialog;
+import com.university.schedule.ui.dialog.SessionScheduleDialog;
 import com.university.schedule.ui.dialog.UpdateAvailableDialog;
 import com.university.schedule.ui.glass.AmbientBackdropView;
 import com.university.schedule.ui.glass.GlassPreset;
@@ -84,7 +85,7 @@ public class SettingsActivity extends AppCompatActivity {
     private PrefsManager prefs;
     private ExcludedSubjectsManager excludedManager;
     private final ExecutorService ex = Executors.newSingleThreadExecutor();
-    private TextView tvSel, tvSelectedSemester, tvSem, tvUpd, tvTransfersUpd;
+    private TextView tvSel, tvSelectedSemester, tvSem, tvUpd, tvTransfersUpd, tvExamsUpd;
     private TextView tvAboutVersion, tvAboutLastUpdated;
     private MaterialButton btnRefresh;
     private MaterialButton btnExportBackup, btnImportBackup;
@@ -132,6 +133,7 @@ public class SettingsActivity extends AppCompatActivity {
         tvSem = findViewById(R.id.tvSemesterInfo);
         tvUpd = findViewById(R.id.tvLastUpdated);
         tvTransfersUpd = findViewById(R.id.tvTransfersLastUpdated);
+        tvExamsUpd = findViewById(R.id.tvExamsLastUpdated);
         btnRefresh = findViewById(R.id.btnRefreshSchedule);
         toggleTheme = findViewById(R.id.toggleTheme);
 
@@ -188,6 +190,7 @@ public class SettingsActivity extends AppCompatActivity {
 
         findViewById(R.id.btnRoomTeacherFinder).setOnClickListener(v -> RoomTeacherFinderDialog.show(this));
         findViewById(R.id.btnBellSchedule).setOnClickListener(v -> BellScheduleDialog.show(this));
+        findViewById(R.id.btnSessionSchedule).setOnClickListener(v -> SessionScheduleDialog.show(this, this::updateInfo));
         findViewById(R.id.btnShowDiff).setOnClickListener(v -> ScheduleDiffDialog.show(this));
         findViewById(R.id.btnShareSchedule).setOnClickListener(v -> ScheduleExporter.showExportDialog(this));
         findViewById(R.id.btnChangeSemester).setOnClickListener(v -> pickDate());
@@ -303,6 +306,7 @@ public class SettingsActivity extends AppCompatActivity {
                 R.id.btnChangeSelection,
                 R.id.btnRoomTeacherFinder,
                 R.id.btnBellSchedule,
+                R.id.btnSessionSchedule,
                 R.id.btnShowDiff,
                 R.id.btnShareSchedule,
                 R.id.btnSelectExcludedSubjects,
@@ -517,6 +521,10 @@ public class SettingsActivity extends AppCompatActivity {
         }
         LocalDateTime tldt = DateUtils.parseIsoDateTime(repo.getTransfersLastUpdated());
         tvTransfersUpd.setText(tldt != null ? "Переносы обновлены: " + tldt.format(DateTimeFormatter.ofPattern("dd.MM.yyyy HH:mm")) : "Переносы ещё не загружались");
+        if (tvExamsUpd != null) {
+            LocalDateTime eldt = DateUtils.parseIsoDateTime(repo.getExamsLastUpdated());
+            tvExamsUpd.setText(eldt != null ? "Сессия обновлена: " + eldt.format(DateTimeFormatter.ofPattern("dd.MM.yyyy HH:mm")) : "Сессия ещё не загружалась");
+        }
     }
 
     private void pickDate() {

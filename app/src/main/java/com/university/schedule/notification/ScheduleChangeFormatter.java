@@ -1,5 +1,6 @@
 package com.university.schedule.notification;
 
+import com.university.schedule.model.ExamItem;
 import com.university.schedule.model.ScheduleDiff;
 import com.university.schedule.model.TransferItem;
 import com.university.schedule.util.AppError;
@@ -7,10 +8,15 @@ import com.university.schedule.util.Constants;
 import com.university.schedule.util.DateUtils;
 
 import java.time.LocalDate;
+import java.util.ArrayDeque;
 import java.util.ArrayList;
 import java.util.Collections;
+import java.util.Deque;
+import java.util.HashMap;
 import java.util.HashSet;
 import java.util.List;
+import java.util.Locale;
+import java.util.Map;
 import java.util.Set;
 
 /**
@@ -38,6 +44,20 @@ public final class ScheduleChangeFormatter {
             this.summary = summary;
             this.bigText = bigText;
             this.changeCount = changeCount;
+        }
+    }
+
+    public static final class ExamChange {
+        public enum ChangeType { ADDED, REMOVED, MODIFIED }
+
+        public final ChangeType type;
+        public final ExamItem oldExam;
+        public final ExamItem newExam;
+
+        public ExamChange(ChangeType type, ExamItem oldExam, ExamItem newExam) {
+            this.type = type;
+            this.oldExam = oldExam;
+            this.newExam = newExam;
         }
     }
 
@@ -103,11 +123,128 @@ public final class ScheduleChangeFormatter {
     }
 
     /**
+     * Сравнивает старый и новый списки экзаменов пользователя и возвращает добавленные,
+     * изменённые (дата/пара/аудитория/преподаватель) и удалённые записи.
+     */
+    public static List<ExamChange> findExamChanges(
+            List<ExamItem> oldExams, List<ExamItem> newExams) {
+        List<ExamItem> oldList = oldExams != null ? oldExams : Collections.emptyList();
+        List<ExamItem> newList = newExams != null ? newExams : Collections.emptyList();
+        if (oldList.isEmpty() && newList.isEmpty()) {
+            return Collections.emptyList();
+        }
+
+        Map<String, Integer> oldSigCounts = new HashMap<>();
+        for (ExamItem item : oldList) {
+            if (item == null) continue;
+            String sig = examSignature(item);
+            oldSigCounts.put(sig, oldSigCounts.getOrDefault(sig, 0) + 1);
+        }
+
+        Map<String, Integer> newSigCounts = new HashMap<>();
+        for (ExamItem item : newList) {
+            if (item == null) continue;
+            String sig = examSignature(item);
+            newSigCounts.put(sig, newSigCounts.getOrDefault(sig, 0) + 1);
+        }
+
+        List<ExamItem> oldOnly = new ArrayList<>();
+        Map<String, Integer> consumedNew = new HashMap<>(newSigCounts);
+        for (ExamItem item : oldList) {
+            if (item == null) continue;
+            String sig = examSignature(item);
+            int rem = consumedNew.getOrDefault(sig, 0);
+            if (rem > 0) {
+                consumedNew.put(sig, rem - 1);
+            } else {
+                oldOnly.add(item);
+            }
+        }
+
+        List<ExamItem> newOnly = new ArrayList<>();
+        Map<String, Integer> consumedOld = new HashMap<>(oldSigCounts);
+        for (ExamItem item : newList) {
+            if (item == null) continue;
+            String sig = examSignature(item);
+            int rem = consumedOld.getOrDefault(sig, 0);
+            if (rem > 0) {
+                consumedOld.put(sig, rem - 1);
+            } else {
+                newOnly.add(item);
+            }
+        }
+
+        if (oldOnly.isEmpty() && newOnly.isEmpty()) {
+            return Collections.emptyList();
+        }
+
+        Map<String, Deque<ExamItem>> oldByKey = new HashMap<>();
+        for (ExamItem item : oldOnly) {
+            String key = examLogicalKey(item);
+            Deque<ExamItem> q = oldByKey.get(key);
+            if (q == null) {
+                q = new ArrayDeque<>();
+                oldByKey.put(key, q);
+            }
+            q.addLast(item);
+        }
+
+        List<ExamChange> changes = new ArrayList<>();
+        for (ExamItem added : newOnly) {
+            String key = examLogicalKey(added);
+            Deque<ExamItem> q = oldByKey.get(key);
+            if (q != null && !q.isEmpty()) {
+                ExamItem prev = q.removeFirst();
+                changes.add(new ExamChange(ExamChange.ChangeType.MODIFIED, prev, added));
+            } else {
+                changes.add(new ExamChange(ExamChange.ChangeType.ADDED, null, added));
+            }
+        }
+
+        for (ExamItem oldItem : oldOnly) {
+            String key = examLogicalKey(oldItem);
+            Deque<ExamItem> q = oldByKey.get(key);
+            if (q != null && q.remove(oldItem)) {
+                changes.add(new ExamChange(ExamChange.ChangeType.REMOVED, oldItem, null));
+            }
+        }
+
+        return changes;
+    }
+
+    static String examSignature(ExamItem item) {
+        return norm(item.getDate())
+                + "|" + item.getLessonStart() + "-" + item.getLessonEnd()
+                + "|" + norm(item.getSubjectName()).toLowerCase(Locale.ROOT)
+                + "|" + norm(item.getExamType()).toLowerCase(Locale.ROOT)
+                + "|" + norm(item.getTeacherName()).toLowerCase(Locale.ROOT)
+                + "|" + norm(item.getRoom()).toLowerCase(Locale.ROOT)
+                + "|" + norm(item.getGroupName()).toLowerCase(Locale.ROOT);
+    }
+
+    private static String examLogicalKey(ExamItem item) {
+        return norm(item.getSubjectName()).toLowerCase(Locale.ROOT)
+                + "|" + norm(item.getExamType()).toLowerCase(Locale.ROOT);
+    }
+
+    /**
      * Формирует заголовок, краткое описание и подробный BigText-список изменений.
      * Возвращает {@code null}, если реальных изменений нет.
      */
     public static FormattedNotification format(
             String selectionName, ScheduleDiff diff, List<TransferItem> newTransfers) {
+        return format(selectionName, diff, newTransfers, Collections.emptyList());
+    }
+
+    /**
+     * Формирует уведомление с учётом изменений основного расписания, переносов и сессии.
+     * Возвращает {@code null}, если реальных изменений нет.
+     */
+    public static FormattedNotification format(
+            String selectionName,
+            ScheduleDiff diff,
+            List<TransferItem> newTransfers,
+            List<ExamChange> examChanges) {
         List<String> lines = new ArrayList<>();
 
         if (diff != null && diff.hasChanges()) {
@@ -119,6 +256,13 @@ public final class ScheduleChangeFormatter {
             for (TransferItem transfer : newTransfers) {
                 if (transfer != null) {
                     lines.add(formatTransferEntry(transfer));
+                }
+            }
+        }
+        if (examChanges != null) {
+            for (ExamChange change : examChanges) {
+                if (change != null) {
+                    lines.add(formatExamChangeEntry(change));
                 }
             }
         }
@@ -200,6 +344,79 @@ public final class ScheduleChangeFormatter {
         if (!room.isEmpty()) sb.append(" · ауд. ").append(room);
         if (!subTeacher.isEmpty()) sb.append(" · ").append(subTeacher);
         return sb.toString();
+    }
+
+    static String formatExamChangeEntry(ExamChange change) {
+        switch (change.type) {
+            case ADDED: {
+                ExamItem e = change.newExam;
+                return "+ Сессия: " + formatExamSummary(e);
+            }
+            case REMOVED: {
+                ExamItem e = change.oldExam;
+                return "− Сессия: " + formatExamSummary(e) + " (отменён)";
+            }
+            case MODIFIED:
+            default: {
+                ExamItem oldE = change.oldExam;
+                ExamItem newE = change.newExam;
+                String subject = norm(newE != null ? newE.getSubjectName() : (oldE != null ? oldE.getSubjectName() : ""));
+                String type = norm(newE != null ? newE.getExamType() : (oldE != null ? oldE.getExamType() : ""));
+                StringBuilder sb = new StringBuilder("⇄ Сессия: ").append(subject);
+                if (!type.isEmpty()) sb.append(" (").append(type).append(')');
+                sb.append(" — ").append(formatExamWhenWhere(oldE))
+                        .append(" → ").append(formatExamWhenWhere(newE));
+                return sb.toString();
+            }
+        }
+    }
+
+    private static String formatExamSummary(ExamItem e) {
+        if (e == null) return "";
+        String dateLabel = formatShortDate(e.getDate());
+        String slotLabel = e.getSlotLabel();
+        String subject = norm(e.getSubjectName());
+        String type = norm(e.getExamType());
+        String room = norm(e.getRoom());
+
+        StringBuilder sb = new StringBuilder();
+        if (!dateLabel.isEmpty()) sb.append(dateLabel);
+        if (!slotLabel.isEmpty()) {
+            if (sb.length() > 0) sb.append(", ");
+            sb.append(slotLabel);
+        }
+        if (!subject.isEmpty()) {
+            if (sb.length() > 0) sb.append(": ");
+            sb.append(subject);
+        }
+        if (!type.isEmpty() || !room.isEmpty()) {
+            sb.append(" (");
+            if (!type.isEmpty()) sb.append(type);
+            if (!room.isEmpty()) {
+                if (!type.isEmpty()) sb.append(" · ");
+                sb.append("ауд. ").append(room);
+            }
+            sb.append(')');
+        }
+        return sb.toString();
+    }
+
+    private static String formatExamWhenWhere(ExamItem e) {
+        if (e == null) return "—";
+        String dateLabel = formatShortDate(e.getDate());
+        String slotLabel = e.getSlotLabel();
+        String room = norm(e.getRoom());
+        StringBuilder sb = new StringBuilder();
+        if (!dateLabel.isEmpty()) sb.append(dateLabel);
+        if (!slotLabel.isEmpty()) {
+            if (sb.length() > 0) sb.append(", ");
+            sb.append(slotLabel);
+        }
+        if (!room.isEmpty()) {
+            if (sb.length() > 0) sb.append(" · ");
+            sb.append("ауд. ").append(room);
+        }
+        return sb.length() > 0 ? sb.toString() : "—";
     }
 
     /**

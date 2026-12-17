@@ -43,6 +43,15 @@
 -keep public class com.university.schedule.ui.glass.GlassPreset$* { *; }
 -keep public class com.university.schedule.util.SubjectLinksManager$* { *; }
 
+# v3.6 components (Session & Exams)
+-keep public class com.university.schedule.model.ExamItem { *; }
+-keep public class com.university.schedule.data.db.ExamDao { *; }
+-keep public class com.university.schedule.data.ExamParser { *; }
+-keep public class com.university.schedule.data.ExamParser$* { *; }
+-keep public class com.university.schedule.ui.dialog.SessionScheduleDialog { *; }
+-keep public class com.university.schedule.ui.dialog.SessionScheduleDialog$* { *; }
+-keep public class com.university.schedule.notification.ScheduleChangeFormatter$ExamChange { *; }
+
 # WorkManager workers instantiated via reflection
 -keep public class * extends androidx.work.ListenableWorker {
     public <init>(android.content.Context, androidx.work.WorkerParameters);

@@ -137,6 +137,25 @@
                     android:orientation="horizontal" />
             </HorizontalScrollView>
 
+            <!-- Compact Upcoming Session Pill (auto-visible when upcoming exams exist) -->
+            <TextView
+                android:id="@+id/tvSessionPill"
+                android:layout_width="wrap_content"
+                android:layout_height="wrap_content"
+                android:layout_marginTop="8dp"
+                android:clickable="true"
+                android:focusable="true"
+                android:fontFeatureSettings="tnum"
+                android:gravity="center_vertical"
+                android:paddingStart="13dp"
+                android:paddingTop="6dp"
+                android:paddingEnd="13dp"
+                android:paddingBottom="6dp"
+                android:textColor="@color/glass_accent"
+                android:textSize="12sp"
+                android:textStyle="bold"
+                android:visibility="gone" />
+
             <!-- Compact Floating < Неделя N (Чётная) > Capsule -->
             <LinearLayout
                 android:id="@+id/weekSwitcherCard"

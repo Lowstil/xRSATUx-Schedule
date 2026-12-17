@@ -42,6 +42,9 @@ public class DatabaseHelper extends SQLiteOpenHelper {
         db.execSQL(ScheduleContract.SQL_CREATE_INDEX_NOTES);
         db.execSQL(ScheduleContract.SQL_CREATE_CUSTOM_EVENTS);
         db.execSQL(ScheduleContract.SQL_CREATE_INDEX_CUSTOM_EVENTS);
+        db.execSQL(ScheduleContract.SQL_CREATE_EXAMS);
+        db.execSQL(ScheduleContract.SQL_CREATE_INDEX_EXAMS_GROUP);
+        db.execSQL(ScheduleContract.SQL_CREATE_INDEX_EXAMS_TEACHER);
     }
 
     @Override
@@ -77,6 +80,11 @@ public class DatabaseHelper extends SQLiteOpenHelper {
                 Log.w(TAG, "Колонка semester_id уже существует или не может быть добавлена: " + e.getMessage());
             }
             db.execSQL(ScheduleContract.SQL_CREATE_INDEX_SEMESTER);
+        }
+        if (oldVersion < 7) {
+            db.execSQL(ScheduleContract.SQL_CREATE_EXAMS);
+            db.execSQL(ScheduleContract.SQL_CREATE_INDEX_EXAMS_GROUP);
+            db.execSQL(ScheduleContract.SQL_CREATE_INDEX_EXAMS_TEACHER);
         }
     }
 

@@ -1,5 +1,6 @@
 package com.university.schedule.notification;
 
+import com.university.schedule.model.ExamItem;
 import com.university.schedule.model.ScheduleDiff;
 import com.university.schedule.model.TransferItem;
 import com.university.schedule.util.AppError;
@@ -174,6 +175,64 @@ public class ScheduleChangeFormatterTest {
         assertTrue(AutoSyncScheduler.FLEX_INTERVAL_HOURS < AutoSyncScheduler.REPEAT_INTERVAL_HOURS);
         assertTrue(AutoSyncScheduler.INITIAL_BACKOFF_MINUTES >= 1L);
         assertFalse(AutoSyncScheduler.WORK_NAME.isEmpty());
+    }
+
+    @Test
+    public void findExamChanges_detectsAddedModifiedAndRemovedIgnoringUnchanged() {
+        ExamItem unchangedOld = makeExam("2027-01-11", 1, 3, "ИПБ-25", "Архитектура ВС",
+                ExamItem.TYPE_EXAM, "Михайлов Н.Л.", "Г-516");
+        unchangedOld.setId(1L);
+        ExamItem unchangedNew = makeExam("2027-01-11", 1, 3, "ИПБ-25", "Архитектура ВС",
+                ExamItem.TYPE_EXAM, "Михайлов Н.Л.", "Г-516");
+        unchangedNew.setId(50L);
+
+        ExamItem modifiedOld = makeExam("2027-01-14", 1, 2, "ИПБ-25", "Физика",
+                ExamItem.TYPE_EXAM, "Иванов И.И.", "1-204");
+        ExamItem modifiedNew = makeExam("2027-01-15", 2, 3, "ИПБ-25", "Физика",
+                ExamItem.TYPE_EXAM, "Иванов И.И.", "2-301");
+
+        ExamItem removedOld = makeExam("2027-01-18", 3, 3, "ИПБ-25", "История",
+                ExamItem.TYPE_CREDIT, "Петров П.П.", "Г-101");
+
+        ExamItem addedNew = makeExam("2027-01-20", 1, 3, "ИПБ-25", "Алгебра",
+                ExamItem.TYPE_EXAM, "Сидоров С.С.", "3-105");
+
+        List<ScheduleChangeFormatter.ExamChange> changes = ScheduleChangeFormatter.findExamChanges(
+                Arrays.asList(unchangedOld, modifiedOld, removedOld),
+                Arrays.asList(unchangedNew, modifiedNew, addedNew));
+
+        assertEquals(3, changes.size());
+        assertEquals(ScheduleChangeFormatter.ExamChange.ChangeType.MODIFIED, changes.get(0).type);
+        assertEquals("Физика", changes.get(0).newExam.getSubjectName());
+        assertEquals(ScheduleChangeFormatter.ExamChange.ChangeType.ADDED, changes.get(1).type);
+        assertEquals("Алгебра", changes.get(1).newExam.getSubjectName());
+        assertEquals(ScheduleChangeFormatter.ExamChange.ChangeType.REMOVED, changes.get(2).type);
+        assertEquals("История", changes.get(2).oldExam.getSubjectName());
+
+        ScheduleChangeFormatter.FormattedNotification notif =
+                ScheduleChangeFormatter.format("ИПБ-25", null, Collections.emptyList(), changes);
+        assertNotNull(notif);
+        assertEquals(3, notif.changeCount);
+        assertTrue(notif.bigText.contains("⇄ Сессия: Физика (Экзамен)"));
+        assertTrue(notif.bigText.contains("14.01, 1–2 пара · ауд. 1-204 → 15.01, 2–3 пара · ауд. 2-301"));
+        assertTrue(notif.bigText.contains("+ Сессия: 20.01, 1–3 пара: Алгебра (Экзамен · ауд. 3-105)"));
+        assertTrue(notif.bigText.contains("− Сессия: 18.01, 3 пара: История (Зачет · ауд. Г-101) (отменён)"));
+    }
+
+    private static ExamItem makeExam(String date, int start, int end, String group,
+                                     String subject, String type, String teacher, String room) {
+        ExamItem item = new ExamItem();
+        item.setDate(date);
+        item.setLessonStart(start);
+        item.setLessonEnd(end);
+        item.setGroupName(group);
+        item.setSubjectName(subject);
+        item.setExamType(type);
+        item.setTeacherName(teacher);
+        item.setRoom(room);
+        item.setSource("group");
+        item.setStudyForm(ExamItem.STUDY_FORM_FULLTIME);
+        return item;
     }
 
     private static TransferItem makeTransfer(String kind, String date, int lessonNum,

@@ -4,7 +4,7 @@
 [![Language](https://img.shields.io/badge/Java-17-ED8B00?logo=openjdk&logoColor=white)](https://openjdk.org)
 [![UI](https://img.shields.io/badge/UI-Liquid%20Glass-6C8CFF)](https://github.com/Lowstil/xRSATUx-Schedule)
 [![Offline](https://img.shields.io/badge/Mode-Offline--First%20SQLite-059669)](https://github.com/Lowstil/xRSATUx-Schedule)
-[![Release](https://img.shields.io/badge/Release-v3.5.2-blue?logo=github)](https://github.com/Lowstil/xRSATUx-Schedule/releases/tag/v3.5.2)
+[![Release](https://img.shields.io/badge/Release-v3.6-blue?logo=github)](https://github.com/Lowstil/xRSATUx-Schedule/releases/tag/v3.6)
 
 Современное, быстрое и визуально выразительное Android-приложение для просмотра расписания занятий студентов и преподавателей **Рыбинского государственного авиационного технического университета имени П. А. Соловьёва (РГАТУ им. П. А. Соловьёва)**.
 
@@ -128,6 +128,11 @@
 - **Zero-dependency `LiteXlsxReader`:** потоковый OOXML-парсер на `ZipInputStream` + `SAXParserFactory` без Apache POI — парсинг быстрее в 3–5×, а размер APK уменьшен с ~16 МБ до ~2.3 МБ (Release с R8 + `shrinkResources`).
 - **GitHub Actions CI/CD:** автоматический прогон unit-тестов и сборки на каждый push/PR (`ci.yml`) и автопубликация релизных APK по тегам `v*` (`release.yml`).
 
+### 23. 🎓 Интеграция расписания сессии и экзаменов (`SessionScheduleDialog`)
+- **Автозагрузка очной и заочной (ФЗО) сессий:** автоматический поиск и скачивание обоих `.xlsx`-файлов с `rsatu.ru/students/raspisanie-sessii/` с потоковым разбором групп и преподавателей, склейкой многослотовых экзаменов и дедупликацией пересечений.
+- **Единая синхронизация и фоновые пуши об изменениях:** расписание сессии обновляется вместе с основным расписанием, а `AutoSyncWorker` отслеживает добавленные, перенесённые и отменённые экзамены и присылает push-уведомления.
+- **Liquid Glass окно сессии (`SessionScheduleDialog`):** обратный отсчёт до ближайшего экзамена, официальная сетка звонков сессии РГАТУ (**1-я пара с 09:00**, расписание субботы без большой перемены), фильтр *«Предстоящие / Все»*, цветовые бейджи типов контроля (`Экзамен`, `Зачет`, `Защита`, `Консультация`), кликабельные аудитории (`BuildingInfoDialog`) и компактная плашка быстрого доступа на главном экране.
+
 > **Обновление 3.3:** единая 36-недельная лента двух семестров, раздельное хранение в SQLite (`DatabaseHelper` v6), автопереход по SHA-256 и заглушка неопубликованного семестра.
 >
 > **Обновление 3.3.1:** фильтры по семестру, неделе, дню и паре в поиске свободных аудиторий (`RoomTeacherFinderDialog`), карточка **«О приложении»** в настройках, строгая изоляция семестров и профилей в `AttendanceManager` и `CustomEvent`, а также прямой переход к нужной дате из `HomeworkHubDialog`.
@@ -135,6 +140,8 @@
 > **Обновление 3.4:** фоновая автосинхронизация с пушами об изменениях (`WorkManager`), App Shortcuts, бэкап и восстановление данных в `.zip`/`.json` (включая фото заметок), обзорная «Сетка недели» ПН–СБ и автономный 30-секундный тикер мини-виджета 2×1.
 >
 > **Обновление 3.5:** редизайн светлой темы «Daylight Frost» + 5 пресетов Liquid Glass + Material You (Android 12+), «Досье предмета» (Subject Hub), плитка Quick Settings «Ближайшая пара», In-App Updater (GitHub Releases), 3-экранный онбординг, потоковый `LiteXlsxReader` без Apache POI + R8-сжатие APK и GitHub Actions CI/CD.
+>
+> **Обновление 3.6:** полная интеграция расписания экзаменационной сессии (очная + ФЗО с `rsatu.ru/students/raspisanie-sessii/`), БД `DatabaseHelper` v7 (`ExamDao`), дифф экзаменов в фоновой автосинхронизации и Liquid Glass диалог `SessionScheduleDialog` с обратным отсчётом и сеткой звонков сессии (09:00 / суббота).
 
 ---
 
@@ -146,9 +153,9 @@
   * `ui/glass` — дизайн-система Liquid Glass (`AmbientBackdropView`, `GlassSurfaceHelper`)
   * `ui/view` — кастомные компоненты (`CircularProgressRingView`)
   * `ui/controller` — контроллеры состояния экрана (`WeekScheduleController`)
-  * `ui/activity`, `ui/adapter`, `ui/dialog` — экраны, `ViewPager2`-адаптер, карточки, диалоги (`HomeworkHubDialog`, `BuildingInfoDialog`, `CustomEventDialog`, `CompareScheduleDialog` и др.)
-  * `data/db` — локальная SQLite БД (`DatabaseHelper` v6 с `semester_id`, `ScheduleDao`, `TransferDao`, `NoteDao`, `CustomEventDao`, `HolidayDao`, `UserDao`)
-  * `data` — сетевой клиент с trust-конфигурацией для `rsatu.ru`, парсеры `.xlsx` и переносов, `ScheduleRepository`
+  * `ui/activity`, `ui/adapter`, `ui/dialog` — экраны, `ViewPager2`-адаптер, карточки, диалоги (`SessionScheduleDialog`, `HomeworkHubDialog`, `BuildingInfoDialog`, `CustomEventDialog`, `CompareScheduleDialog` и др.)
+  * `data/db` — локальная SQLite БД (`DatabaseHelper` v7 с `semester_id`, `ScheduleDao`, `TransferDao`, `ExamDao`, `NoteDao`, `CustomEventDao`, `HolidayDao`, `UserDao`)
+  * `data` — сетевой клиент с trust-конфигурацией для `rsatu.ru`, парсеры `.xlsx`, переносов и сессии (`ExamParser`), `ScheduleRepository`
   * `logic` — управление семестрами (`SemesterManager`), расчёт недель (`WeekCalculator`), фильтрация и сортировка (`ScheduleFilter`), праздники (`HolidayChecker`)
   * `model` — модели расписания, заметок, переносов и `ScheduleDiff`
   * `notification` — `LiveLessonService`, `ReminderScheduler`, `ReminderReceiver`, `MorningDigestReceiver`, `BootReceiver`

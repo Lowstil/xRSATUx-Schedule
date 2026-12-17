@@ -136,6 +136,14 @@
                             android:text="Расписание звонков пар и перемен" />
 
                         <com.google.android.material.button.MaterialButton
+                            android:id="@+id/btnSessionSchedule"
+                            style="@style/Widget.UniSchedule.Button.Secondary"
+                            android:layout_width="match_parent"
+                            android:layout_height="wrap_content"
+                            android:layout_marginTop="8dp"
+                            android:text="Расписание сессии" />
+
+                        <com.google.android.material.button.MaterialButton
                             android:id="@+id/btnShowDiff"
                             style="@style/Widget.UniSchedule.Button.Secondary"
                             android:layout_width="match_parent"
@@ -604,6 +612,14 @@
 
                         <TextView
                             android:id="@+id/tvTransfersLastUpdated"
+                            android:layout_width="wrap_content"
+                            android:layout_height="wrap_content"
+                            android:layout_marginTop="2dp"
+                            android:textColor="@color/glass_text_secondary"
+                            android:textSize="13sp" />
+
+                        <TextView
+                            android:id="@+id/tvExamsLastUpdated"
                             android:layout_width="wrap_content"
                             android:layout_height="wrap_content"
                             android:layout_marginTop="2dp"
