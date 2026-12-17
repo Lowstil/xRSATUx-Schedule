@@ -49,7 +49,8 @@ public class AutoSyncWorker extends Worker {
                         ScheduleChangeFormatter.format(
                                 selName,
                                 syncResult.scheduleDiff,
-                                syncResult.newTransfers
+                                syncResult.newTransfers,
+                                syncResult.examChanges
                         );
                 if (notification != null) {
                     NotificationHelper.sendScheduleChangesNotification(

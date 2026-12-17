@@ -16,6 +16,7 @@ import java.security.MessageDigest;
 import java.security.SecureRandom;
 import java.security.cert.CertificateException;
 import java.security.cert.X509Certificate;
+import java.util.Locale;
 import java.util.concurrent.TimeUnit;
 import java.util.regex.Matcher;
 import java.util.regex.Pattern;
@@ -266,6 +267,101 @@ public class NetworkClient {
         }
     }
 
+    /**
+     * Находит ссылки на файлы расписания сессии (очной и заочной/ФЗО) на странице SESSION_PAGE_URL.
+     * Возвращает массив из 2 элементов: {@code [fulltimeUrl, parttimeUrl]} (любой может быть {@code null}).
+     */
+    public String[] discoverExamsUrls() throws IOException {
+        Request request = new Request.Builder()
+                .url(Constants.SESSION_PAGE_URL)
+                .header("User-Agent", "Mozilla/5.0 (Linux; Android 13) UniSchedule/1.0")
+                .build();
+        try (Response response = client.newCall(request).execute()) {
+            if (!response.isSuccessful()) throw new IOException("HTTP " + response.code());
+            ResponseBody body = response.body();
+            if (body == null) throw new IOException("Пустой ответ от страницы расписания сессии");
+            String html = body.string();
+            return extractExamUrlsFromHtml(html);
+        }
+    }
+
+    /** Чистая функция извлечения ссылок очной и заочной (ФЗО) сессии из HTML. */
+    String[] extractExamUrlsFromHtml(String html) {
+        String fulltimeUrl = null;
+        String parttimeUrl = null;
+        String firstNonFzo = null;
+        if (html != null) {
+            Matcher m = XLSX_LINK_PATTERN.matcher(html);
+            while (m.find()) {
+                String link = m.group(1);
+                String low = link.toLowerCase(Locale.ROOT);
+                if (low.contains("fzo") || low.contains("zaoch")) {
+                    if (parttimeUrl == null) {
+                        parttimeUrl = resolveUrl(Constants.SESSION_PAGE_URL, link);
+                        Log.d(TAG, "Найдена ссылка на сессию (ФЗО): " + parttimeUrl);
+                    }
+                } else {
+                    String resolved = resolveUrl(Constants.SESSION_PAGE_URL, link);
+                    if (firstNonFzo == null) {
+                        firstNonFzo = resolved;
+                    }
+                    if (fulltimeUrl == null && (low.contains("sess") || low.contains("ekzam") || low.contains("exam"))) {
+                        fulltimeUrl = resolved;
+                        Log.d(TAG, "Найдена ссылка на сессию (очная): " + fulltimeUrl);
+                    }
+                }
+            }
+        }
+        if (fulltimeUrl == null) {
+            fulltimeUrl = firstNonFzo;
+        }
+        return new String[]{fulltimeUrl, parttimeUrl};
+    }
+
+    /** Скачивает расписание экзаменационной сессии (очная форма) с динамическим поиском ссылки. */
+    public File downloadExamsFulltimeSync() throws IOException {
+        String resolvedUrl = null;
+        try {
+            String[] urls = discoverExamsUrls();
+            resolvedUrl = urls[0];
+        } catch (Exception e) {
+            Log.w(TAG, "Не удалось найти ссылку на сессию (очная) на странице: " + e.getMessage());
+        }
+        return downloadExamsFulltimeSync(resolvedUrl);
+    }
+
+    /** Скачивает расписание сессии (очная форма) по уже найденной ссылке или fallback-ссылке. */
+    public File downloadExamsFulltimeSync(String preDiscoveredUrl) throws IOException {
+        String url = (preDiscoveredUrl != null && !preDiscoveredUrl.isEmpty())
+                ? preDiscoveredUrl : Constants.EXAMS_FULLTIME_FALLBACK_URL;
+        if (preDiscoveredUrl == null || preDiscoveredUrl.isEmpty()) {
+            Log.w(TAG, "Использую запасную прямую ссылку на сессию (очная)");
+        }
+        return downloadToCache(url, Constants.EXAMS_FULLTIME_CACHE_FILE_NAME, false);
+    }
+
+    /** Скачивает расписание экзаменационной сессии (заочная форма / ФЗО) с динамическим поиском ссылки. */
+    public File downloadExamsParttimeSync() throws IOException {
+        String resolvedUrl = null;
+        try {
+            String[] urls = discoverExamsUrls();
+            resolvedUrl = urls[1];
+        } catch (Exception e) {
+            Log.w(TAG, "Не удалось найти ссылку на сессию (ФЗО) на странице: " + e.getMessage());
+        }
+        return downloadExamsParttimeSync(resolvedUrl);
+    }
+
+    /** Скачивает расписание сессии (заочная форма / ФЗО) по уже найденной ссылке или fallback-ссылке. */
+    public File downloadExamsParttimeSync(String preDiscoveredUrl) throws IOException {
+        String url = (preDiscoveredUrl != null && !preDiscoveredUrl.isEmpty())
+                ? preDiscoveredUrl : Constants.EXAMS_PARTTIME_FALLBACK_URL;
+        if (preDiscoveredUrl == null || preDiscoveredUrl.isEmpty()) {
+            Log.w(TAG, "Использую запасную прямую ссылку на сессию (ФЗО)");
+        }
+        return downloadToCache(url, Constants.EXAMS_PARTTIME_CACHE_FILE_NAME, false);
+    }
+
     private String resolveUrl(String pageUrl, String maybeRelative) {
         if (maybeRelative.startsWith("http://") || maybeRelative.startsWith("https://")) {
             return maybeRelative;
@@ -379,6 +475,16 @@ public class NetworkClient {
         return f.exists() ? f : null;
     }
 
+    public File getCachedExamsFulltimeFile() {
+        File f = new File(context.getCacheDir(), Constants.EXAMS_FULLTIME_CACHE_FILE_NAME);
+        return f.exists() ? f : null;
+    }
+
+    public File getCachedExamsParttimeFile() {
+        File f = new File(context.getCacheDir(), Constants.EXAMS_PARTTIME_CACHE_FILE_NAME);
+        return f.exists() ? f : null;
+    }
+
     public boolean isCacheValid() {
         File f = getCachedFile();
         if (f == null) return false;
@@ -391,5 +497,9 @@ public class NetworkClient {
         if (f != null && f.exists()) f.delete();
         File tf = getCachedTransfersFile();
         if (tf != null && tf.exists()) tf.delete();
+        File ef = getCachedExamsFulltimeFile();
+        if (ef != null && ef.exists()) ef.delete();
+        File ep = getCachedExamsParttimeFile();
+        if (ep != null && ep.exists()) ep.delete();
     }
 }

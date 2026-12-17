@@ -17,7 +17,7 @@ public final class ScheduleContract {
     }
 
     public static final String DATABASE_NAME = "unischedule.db";
-    public static final int DATABASE_VERSION = 6; // v6: добавлен semester_id в schedule
+    public static final int DATABASE_VERSION = 7; // v7: добавлена таблица exams (расписание сессии)
 
     /**
      * Переносы занятий (лист "Переносы" в отдельном xlsx-файле). В отличие от
@@ -111,6 +111,23 @@ public final class ScheduleContract {
         public static final String COLUMN_ROOM = "room";
         public static final String COLUMN_NOTE = "note";
         public static final String INDEX_CUSTOM_EVENTS = "idx_custom_events_target";
+    }
+
+    public static final class ExamEntry implements BaseColumns {
+        public static final String TABLE_NAME = "exams";
+        public static final String COLUMN_DATE = "date";
+        public static final String COLUMN_LESSON_START = "lesson_start";
+        public static final String COLUMN_LESSON_END = "lesson_end";
+        public static final String COLUMN_GROUP_NAME = "group_name";
+        public static final String COLUMN_TEACHER_NAME = "teacher_name";
+        public static final String COLUMN_SUBJECT_NAME = "subject_name";
+        public static final String COLUMN_EXAM_TYPE = "exam_type";
+        public static final String COLUMN_ROOM = "room";
+        public static final String COLUMN_SOURCE = "source";
+        public static final String COLUMN_STUDY_FORM = "study_form";
+
+        public static final String INDEX_GROUP = "idx_exams_group";
+        public static final String INDEX_TEACHER = "idx_exams_teacher";
     }
 
     public static final String SQL_CREATE_USER_SETTINGS =
@@ -213,6 +230,32 @@ public final class ScheduleContract {
             "CREATE INDEX IF NOT EXISTS " + CustomEventEntry.INDEX_CUSTOM_EVENTS + " ON " + CustomEventEntry.TABLE_NAME +
                     "(" + CustomEventEntry.COLUMN_GROUP_NAME + ", " + CustomEventEntry.COLUMN_IS_GROUP + ")";
 
+    public static final String SQL_CREATE_EXAMS =
+            "CREATE TABLE IF NOT EXISTS " + ExamEntry.TABLE_NAME + " (" +
+                    ExamEntry._ID + " INTEGER PRIMARY KEY AUTOINCREMENT, " +
+                    ExamEntry.COLUMN_DATE + " TEXT NOT NULL, " +
+                    ExamEntry.COLUMN_LESSON_START + " INTEGER NOT NULL, " +
+                    ExamEntry.COLUMN_LESSON_END + " INTEGER NOT NULL, " +
+                    ExamEntry.COLUMN_GROUP_NAME + " TEXT, " +
+                    ExamEntry.COLUMN_TEACHER_NAME + " TEXT, " +
+                    ExamEntry.COLUMN_SUBJECT_NAME + " TEXT NOT NULL, " +
+                    ExamEntry.COLUMN_EXAM_TYPE + " TEXT NOT NULL, " +
+                    ExamEntry.COLUMN_ROOM + " TEXT, " +
+                    ExamEntry.COLUMN_SOURCE + " TEXT NOT NULL, " +
+                    ExamEntry.COLUMN_STUDY_FORM + " TEXT)";
+
+    public static final String SQL_CREATE_INDEX_EXAMS_GROUP =
+            "CREATE INDEX IF NOT EXISTS " + ExamEntry.INDEX_GROUP + " ON " + ExamEntry.TABLE_NAME +
+                    "(" + ExamEntry.COLUMN_GROUP_NAME + ", " +
+                    ExamEntry.COLUMN_SOURCE + ", " +
+                    ExamEntry.COLUMN_DATE + ")";
+
+    public static final String SQL_CREATE_INDEX_EXAMS_TEACHER =
+            "CREATE INDEX IF NOT EXISTS " + ExamEntry.INDEX_TEACHER + " ON " + ExamEntry.TABLE_NAME +
+                    "(" + ExamEntry.COLUMN_TEACHER_NAME + ", " +
+                    ExamEntry.COLUMN_SOURCE + ", " +
+                    ExamEntry.COLUMN_DATE + ")";
+
     public static final String SQL_DELETE_USER_SETTINGS =
             "DROP TABLE IF EXISTS " + UserSettingsEntry.TABLE_NAME;
     public static final String SQL_DELETE_SCHEDULE =
@@ -225,4 +268,6 @@ public final class ScheduleContract {
             "DROP TABLE IF EXISTS " + NoteEntry.TABLE_NAME;
     public static final String SQL_DELETE_CUSTOM_EVENTS =
             "DROP TABLE IF EXISTS " + CustomEventEntry.TABLE_NAME;
+    public static final String SQL_DELETE_EXAMS =
+            "DROP TABLE IF EXISTS " + ExamEntry.TABLE_NAME;
 }

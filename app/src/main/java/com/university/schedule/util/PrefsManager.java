@@ -121,6 +121,12 @@ public class PrefsManager {
     public String getTransfersLastUpdated() {
         return prefs.getString(Constants.PREF_TRANSFERS_LAST_UPDATED, null);
     }
+    public void saveExamsLastUpdated(String iso) {
+        prefs.edit().putString(Constants.PREF_EXAMS_LAST_UPDATED, iso).apply();
+    }
+    public String getExamsLastUpdated() {
+        return prefs.getString(Constants.PREF_EXAMS_LAST_UPDATED, null);
+    }
     public void saveLastAutoRefreshAttempt(String iso) {
         prefs.edit().putString(Constants.PREF_LAST_AUTO_REFRESH_ATTEMPT, iso).apply();
     }

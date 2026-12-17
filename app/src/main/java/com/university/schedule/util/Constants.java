@@ -59,6 +59,26 @@ public final class Constants {
     public static final String PREF_TRANSFERS_LAST_UPDATED = "transfers_last_updated";
     public static final String PREF_LAST_AUTO_REFRESH_ATTEMPT = "last_auto_refresh_attempt";
 
+    // ------------------------------------------------------------------
+    // СЕССИЯ И ЭКЗАМЕНЫ
+    // ------------------------------------------------------------------
+
+    /** Страница сайта вуза с актуальными файлами расписания экзаменационной сессии. */
+    public static final String SESSION_PAGE_URL =
+            "https://www.rsatu.ru/students/raspisanie-sessii/";
+
+    /** Запасная прямая ссылка на файл расписания сессии очной формы. */
+    public static final String EXAMS_FULLTIME_FALLBACK_URL =
+            "https://www.rsatu.ru/upload/iblock/7a4/8jymdnyzi70m92sp5256krk9tk85rhmm/Raspisanie-osenney-sessii-2026_2027-uch.-g.-ot-17.12.2026.xlsx";
+
+    /** Запасная прямая ссылка на файл расписания сессии заочной формы (ФЗО). */
+    public static final String EXAMS_PARTTIME_FALLBACK_URL =
+            "https://www.rsatu.ru/upload/iblock/6f1/9mrcmmtbsw3nczdqqooio9rvgawhi3p5/Raspisanie-osenney-ekzamenatsionnoy-sessii-FZO-2026_2027-uch.-g.-ot-17.12.2026.xlsx";
+
+    public static final String EXAMS_FULLTIME_CACHE_FILE_NAME = "exams_fulltime.xlsx";
+    public static final String EXAMS_PARTTIME_CACHE_FILE_NAME = "exams_parttime.xlsx";
+    public static final String PREF_EXAMS_LAST_UPDATED = "exams_last_updated";
+
     public static final int SHEET_INDEX_GROUPS = 0;
     public static final int SHEET_INDEX_TEACHERS = 1;
 
@@ -100,5 +120,17 @@ public final class Constants {
     /** Полная таблица времени звонков для дня недели (1=ПН..6=СБ). Будни/суббота отличаются. */
     public static String[][] getLessonTimes(int dayOfWeek) {
         return (dayOfWeek >= 1 && dayOfWeek <= 5) ? TIMES_WEEKDAY : TIMES_WEEKEND;
+    }
+
+    /**
+     * Временной диапазон экзамена/зачёта по официальному расписанию звонков сессии РГАТУ:
+     * субботняя сетка (без большого перерыва), но 1-я пара начинается в 09:00 вместо 08:30.
+     */
+    public static String getExamTimeRange(int lessonStart, int lessonEnd) {
+        if (lessonStart < 1 || lessonStart > TIMES_WEEKEND.length) return "";
+        int endSlot = lessonEnd < lessonStart ? lessonStart : Math.min(lessonEnd, TIMES_WEEKEND.length);
+        String start = (lessonStart == 1) ? "09:00" : TIMES_WEEKEND[lessonStart - 1][0];
+        String end = TIMES_WEEKEND[endSlot - 1][1];
+        return start + "–" + end;
     }
 }

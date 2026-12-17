@@ -2,9 +2,11 @@ package com.university.schedule.data;
 import android.content.Context;
 import android.util.Log;
 import com.university.schedule.data.db.CustomEventDao;
+import com.university.schedule.data.db.ExamDao;
 import com.university.schedule.data.db.HolidayDao;
 import com.university.schedule.data.db.NoteDao;
 import com.university.schedule.model.CustomEvent;
+import com.university.schedule.model.ExamItem;
 import com.university.schedule.model.LessonNote;
 import com.university.schedule.data.db.ScheduleDao;
 import com.university.schedule.data.db.TransferDao;
@@ -48,19 +50,29 @@ void onProgress(String message);
 public static final class BackgroundSyncResult {
 public final ScheduleDiff scheduleDiff;
 public final List<TransferItem> newTransfers;
+public final List<com.university.schedule.notification.ScheduleChangeFormatter.ExamChange> examChanges;
 public final boolean dataChanged;
 public final boolean fromAssetsFallback;
 
 public BackgroundSyncResult(ScheduleDiff scheduleDiff, List<TransferItem> newTransfers,
                             boolean dataChanged, boolean fromAssetsFallback) {
+this(scheduleDiff, newTransfers, Collections.emptyList(), dataChanged, fromAssetsFallback);
+}
+
+public BackgroundSyncResult(ScheduleDiff scheduleDiff, List<TransferItem> newTransfers,
+                            List<com.university.schedule.notification.ScheduleChangeFormatter.ExamChange> examChanges,
+                            boolean dataChanged, boolean fromAssetsFallback) {
 this.scheduleDiff = scheduleDiff;
 this.newTransfers = newTransfers != null ? newTransfers : Collections.emptyList();
+this.examChanges = examChanges != null ? examChanges : Collections.emptyList();
 this.dataChanged = dataChanged;
 this.fromAssetsFallback = fromAssetsFallback;
 }
 
 public boolean hasUserVisibleChanges() {
-return (scheduleDiff != null && scheduleDiff.hasChanges()) || !newTransfers.isEmpty();
+return (scheduleDiff != null && scheduleDiff.hasChanges())
+        || !newTransfers.isEmpty()
+        || !examChanges.isEmpty();
 }
 }
 private final Context context;
@@ -68,11 +80,13 @@ private final ScheduleDao scheduleDao;
 private final UserDao userDao;
 private final HolidayDao holidayDao;
 private final TransferDao transferDao;
+private final ExamDao examDao;
 private final NoteDao noteDao;
 private final CustomEventDao customEventDao;
 private final NetworkClient networkClient;
 private final ExcelParser excelParser;
 private final TransferParser transferParser;
+private final ExamParser examParser;
 private final ExcludedSubjectsManager excludedSubjectsManager;
 private final SkippedLessonsManager skippedLessonsManager;
 private final PrefsManager prefsManager;
@@ -93,11 +107,13 @@ this.scheduleDao = new ScheduleDao(this.context);
 this.userDao = new UserDao(this.context);
 this.holidayDao = new HolidayDao(this.context);
 this.transferDao = new TransferDao(this.context);
+this.examDao = new ExamDao(this.context);
 this.noteDao = new NoteDao(this.context);
 this.customEventDao = new CustomEventDao(this.context);
 this.networkClient = new NetworkClient(this.context);
 this.excelParser = new ExcelParser();
 this.transferParser = new TransferParser();
+this.examParser = new ExamParser();
 this.prefsManager = new PrefsManager(this.context);
 this.excludedSubjectsManager = new ExcludedSubjectsManager(this.context);
 this.skippedLessonsManager = new SkippedLessonsManager(this.context);
@@ -184,6 +200,12 @@ prefsManager.saveTransfersLastUpdated(DateUtils.nowIsoDateTime());
 } catch (Exception e) {
 Log.w(TAG, "Не удалось обновить переносы (расписание всё равно обновлено): " + e.getMessage());
 }
+try {
+cb.onProgress("Загрузка расписания сессии...");
+syncExamsFromNetwork(cb);
+} catch (Exception e) {
+Log.w(TAG, "Не удалось обновить расписание сессии (расписание всё равно обновлено): " + e.getMessage());
+}
 TodayScheduleWidgetProvider.updateAllWidgets(context);
 com.university.schedule.notification.ReminderScheduler.rescheduleAll(context);
 cb.onSuccess();
@@ -230,12 +252,29 @@ transfersChanged = !addedTransfers.isEmpty() || oldUserTransfers.size() != newUs
 Log.w(TAG, "Фоновая синхронизация: не удалось обновить переносы: " + e.getMessage());
 }
 
-boolean dataChanged = !fromAssets && (scheduleChanged || transfersChanged);
+boolean hadPreviousExamsSync = prefsManager.getExamsLastUpdated() != null;
+List<ExamItem> oldUserExams = loadExamsSnapshot(selType, selName);
+List<com.university.schedule.notification.ScheduleChangeFormatter.ExamChange> examChanges = Collections.emptyList();
+boolean examsChanged = false;
+try {
+if (syncExamsFromNetwork(NOOP)) {
+List<ExamItem> newUserExams = loadExamsSnapshot(selType, selName);
+if (hadPreviousExamsSync) {
+examChanges = com.university.schedule.notification.ScheduleChangeFormatter
+.findExamChanges(oldUserExams, newUserExams);
+}
+examsChanged = !examChanges.isEmpty() || oldUserExams.size() != newUserExams.size();
+}
+} catch (Exception e) {
+Log.w(TAG, "Фоновая синхронизация: не удалось обновить сессию: " + e.getMessage());
+}
+
+boolean dataChanged = !fromAssets && (scheduleChanged || transfersChanged || examsChanged);
 if (dataChanged) {
 com.university.schedule.widget.WidgetUpdateHelper.updateAllWidgets(context);
 com.university.schedule.notification.ReminderScheduler.rescheduleAll(context);
 }
-return new BackgroundSyncResult(diff, addedTransfers, dataChanged, fromAssets);
+return new BackgroundSyncResult(diff, addedTransfers, examChanges, dataChanged, fromAssets);
 }
 public boolean shouldAutoRefresh() {
 LocalDateTime lastSuccess = DateUtils.parseIsoDateTime(prefsManager.getLastUpdated());
@@ -359,6 +398,67 @@ items = transferParser.parse(is);
 cb.onProgress("Сохранение переносов в БД (" + items.size() + " записей)...");
 transferDao.replaceAll(items);
 }
+
+private boolean syncExamsFromNetwork(LoadCallback cb) throws Exception {
+String[] discovered = null;
+try {
+discovered = networkClient.discoverExamsUrls();
+} catch (Exception e) {
+Log.w(TAG, "Не удалось получить ссылки на расписание сессии: " + e.getMessage());
+}
+File ftFile = null;
+File ptFile = null;
+try {
+ftFile = networkClient.downloadExamsFulltimeSync(discovered != null ? discovered[0] : null);
+} catch (Exception e) {
+Log.w(TAG, "Не удалось скачать сессию (очная): " + e.getMessage());
+ftFile = networkClient.getCachedExamsFulltimeFile();
+}
+try {
+ptFile = networkClient.downloadExamsParttimeSync(discovered != null ? discovered[1] : null);
+} catch (Exception e) {
+Log.w(TAG, "Не удалось скачать сессию (ФЗО): " + e.getMessage());
+ptFile = networkClient.getCachedExamsParttimeFile();
+}
+if (ftFile == null && ptFile == null) {
+return false;
+}
+cb.onProgress("Обработка расписания сессии...");
+parseAndSaveExams(ftFile, ptFile, cb);
+prefsManager.saveExamsLastUpdated(DateUtils.nowIsoDateTime());
+return true;
+}
+
+public void parseAndSaveExams(File fulltimeXlsx, File parttimeXlsx, LoadCallback cb) throws Exception {
+List<ExamItem> items;
+FileInputStream ftIn = null;
+FileInputStream ptIn = null;
+try {
+if (fulltimeXlsx != null && fulltimeXlsx.exists()) {
+ftIn = new FileInputStream(fulltimeXlsx);
+}
+if (parttimeXlsx != null && parttimeXlsx.exists()) {
+ptIn = new FileInputStream(parttimeXlsx);
+}
+if (ftIn == null && ptIn == null) return;
+items = examParser.parseAndMerge(ftIn, ptIn);
+} finally {
+if (ftIn != null) try { ftIn.close(); } catch (Exception ignored) { }
+if (ptIn != null) try { ptIn.close(); } catch (Exception ignored) { }
+}
+cb.onProgress("Сохранение расписания сессии в БД (" + items.size() + " записей)...");
+examDao.replaceAll(items);
+}
+
+private List<ExamItem> loadExamsSnapshot(String selType, String selName) {
+if (selName == null || selName.trim().isEmpty()) {
+return Collections.emptyList();
+}
+if ("group".equals(selType)) {
+return examDao.getForGroup(selName);
+}
+return examDao.getForTeacher(selName);
+}
 public boolean loadFromCache() {
 File f = networkClient.getCachedFile();
 if (f == null) return false;
@@ -374,6 +474,15 @@ try {
 parseAndSaveTransfers(tf, NOOP);
 } catch (Exception e) {
 Log.w(TAG, "Ошибка чтения кэша переносов (не критично): " + e.getMessage());
+}
+}
+File ef = networkClient.getCachedExamsFulltimeFile();
+File ep = networkClient.getCachedExamsParttimeFile();
+if (ef != null || ep != null) {
+try {
+parseAndSaveExams(ef, ep, NOOP);
+} catch (Exception e) {
+Log.w(TAG, "Ошибка чтения кэша сессии (не критично): " + e.getMessage());
 }
 }
 return true;
@@ -592,6 +701,25 @@ return prefsManager.getLastUpdated();
 public String getTransfersLastUpdated() {
 return prefsManager.getTransfersLastUpdated();
 }
+public String getExamsLastUpdated() {
+return prefsManager.getExamsLastUpdated();
+}
+public List<ExamItem> getExamsForGroup(String groupName) {
+return examDao.getForGroup(groupName);
+}
+public List<ExamItem> getExamsForTeacher(String teacherName) {
+return examDao.getForTeacher(teacherName);
+}
+public List<ExamItem> getExamsForDate(boolean isGroup, String targetName, String isoDate) {
+return isGroup
+        ? examDao.getForGroupOnDate(targetName, isoDate)
+        : examDao.getForTeacherOnDate(targetName, isoDate);
+}
+public boolean hasExams(boolean isGroup, String targetName) {
+if (targetName == null || targetName.trim().isEmpty()) return false;
+List<ExamItem> list = isGroup ? examDao.getForGroup(targetName) : examDao.getForTeacher(targetName);
+return list != null && !list.isEmpty();
+}
 public java.util.Map<Integer, LessonNote> getNotesForDate(String date) {
 return noteDao.getNotesForDate(date);
 }
@@ -675,6 +803,7 @@ scheduleDao.clearAll();
 userDao.clear();
 holidayDao.clear();
 transferDao.clearAll();
+examDao.clearAll();
 customEventDao.clearAll();
 networkClient.clearCache();
 prefsManager.clearAll();
