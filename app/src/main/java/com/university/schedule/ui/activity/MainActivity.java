@@ -47,6 +47,7 @@ import com.university.schedule.data.db.NoteDao;
 import com.university.schedule.logic.SemesterManager;
 import com.university.schedule.logic.WeekCalculator;
 import com.university.schedule.model.DaySchedule;
+import com.university.schedule.model.ExamItem;
 import com.university.schedule.model.GroupOrTeacher;
 import com.university.schedule.model.LessonNote;
 import com.university.schedule.model.NextLesson;
@@ -66,6 +67,7 @@ import com.university.schedule.ui.dialog.LessonNoteDialog;
 import com.university.schedule.ui.dialog.MarkAttendanceDialog;
 import com.university.schedule.ui.dialog.RoomTeacherFinderDialog;
 import com.university.schedule.ui.dialog.ScheduleDiffDialog;
+import com.university.schedule.ui.dialog.SessionScheduleDialog;
 import com.university.schedule.ui.dialog.SubjectHubDialog;
 import com.university.schedule.ui.dialog.UpdateAvailableDialog;
 import com.university.schedule.ui.glass.AmbientBackdropView;
@@ -141,6 +143,8 @@ public class MainActivity extends AppCompatActivity {
     private SwipeRefreshLayout swipeRefresh;
     private ProgressBar progressBar;
     private TextView tvWeekInfo, tvSelectionName, tvSelectionType, tvTodayDate, tvMonthLabel, tvStaleBannerText;
+    private TextView tvSessionPill;
+    private volatile int cachedUpcomingExamsCount = 0;
     private HorizontalScrollView hsvFavorites;
     private LinearLayout llFavorites;
 
@@ -239,6 +243,7 @@ public class MainActivity extends AppCompatActivity {
         tvTodayDate = findViewById(R.id.tvTodayDate);
         tvMonthLabel = findViewById(R.id.tvMonthLabel);
         tvStaleBannerText = findViewById(R.id.tvStaleBannerText);
+        tvSessionPill = findViewById(R.id.tvSessionPill);
         hsvFavorites = findViewById(R.id.hsvFavorites);
         llFavorites = findViewById(R.id.llFavorites);
 
@@ -254,6 +259,12 @@ public class MainActivity extends AppCompatActivity {
         tvSelectionType.setText(GroupOrTeacher.TYPE_GROUP.equals(selType) ? "Группа" : "Преподаватель");
         tvTodayDate.setText(DateUtils.formatDisplayDateShort(DateUtils.todayMoscow()));
         tvTodayDate.setOnClickListener(v -> jumpToToday());
+        if (tvSessionPill != null) {
+            tvSessionPill.setOnClickListener(v -> {
+                v.performHapticFeedback(HapticFeedbackConstants.KEYBOARD_TAP);
+                SessionScheduleDialog.show(this, this::updateSessionPill);
+            });
+        }
 
         setupBottomDock();
 
@@ -582,6 +593,7 @@ public class MainActivity extends AppCompatActivity {
         clearWeekCache();
         loadWeek();
         updateFavoritesBar();
+        updateSessionPill();
         if (attendanceManager != null) {
             attendanceManager.invalidateCache();
         }
@@ -630,6 +642,10 @@ public class MainActivity extends AppCompatActivity {
         GlassSurfaceHelper.applyGlassCard(semesterToastPill, 999f, true);
         if (semesterToastPill != null) {
             semesterToastPill.setTextColor(accent);
+        }
+        if (tvSessionPill != null) {
+            GlassSurfaceHelper.applyGlassCard(tvSessionPill, 999f, true);
+            tvSessionPill.setTextColor(accent);
         }
         GlassSurfaceHelper.applyGlassCard(staleBanner, 16f, true);
         GlassSurfaceHelper.applyGlassCard(bottomDock, 999f, false);
@@ -1001,6 +1017,11 @@ public class MainActivity extends AppCompatActivity {
 
         btnClose.setOnClickListener(v -> dialog.dismiss());
 
+        String examsBadge = cachedUpcomingExamsCount > 0 ? String.valueOf(cachedUpcomingExamsCount) : null;
+        addMoreMenuItem(root, "🎓", "Сессия и экзамены", examsBadge, () -> {
+            dialog.dismiss();
+            SessionScheduleDialog.show(this, this::updateSessionPill);
+        });
         addMoreMenuItem(root, "➕", "Личное событие", null, () -> {
             dialog.dismiss();
             LocalDate currentPageDate = getCurrentPageDate();
@@ -1266,6 +1287,39 @@ public class MainActivity extends AppCompatActivity {
         }
         GlassSurfaceHelper.applyGlassButton(btn, variant);
         return btn;
+    }
+
+    private void updateSessionPill() {
+        final String targetType = selType;
+        final String targetName = selName;
+        if (targetName == null || targetName.trim().isEmpty()) {
+            cachedUpcomingExamsCount = 0;
+            if (tvSessionPill != null) {
+                tvSessionPill.setVisibility(View.GONE);
+            }
+            return;
+        }
+        ex.execute(() -> {
+            boolean isGroup = GroupOrTeacher.TYPE_GROUP.equals(targetType);
+            List<ExamItem> exams = isGroup
+                    ? repo.getExamsForGroup(targetName)
+                    : repo.getExamsForTeacher(targetName);
+            LocalDate today = DateUtils.todayMoscow();
+            int upcomingCount = SessionScheduleDialog.countUpcomingExams(exams, today);
+            String pillText = SessionScheduleDialog.formatUpcomingPillText(exams, today);
+            cachedUpcomingExamsCount = upcomingCount;
+            runOnUiThread(() -> {
+                if (isFinishing() || isDestroyed() || tvSessionPill == null) return;
+                if (pillText != null) {
+                    tvSessionPill.setText(pillText);
+                    GlassSurfaceHelper.applyGlassCard(tvSessionPill, 999f, true);
+                    tvSessionPill.setTextColor(ThemeManager.resolveAccentColor(this));
+                    tvSessionPill.setVisibility(View.VISIBLE);
+                } else {
+                    tvSessionPill.setVisibility(View.GONE);
+                }
+            });
+        });
     }
 
     private void updateFavoritesBar() {
@@ -1568,6 +1622,7 @@ public class MainActivity extends AppCompatActivity {
             updateDayTabsForWeek();
         }
         updateFavoritesBar();
+        updateSessionPill();
         if (excludedSubjectsManager != null) {
             pagerAdapter.setExcludedSubjects(excludedSubjectsManager.getExcludedSubjects(selName));
             if (weekGridView != null) {
@@ -1856,6 +1911,7 @@ public class MainActivity extends AppCompatActivity {
                     loadWeek();
                     updateLastUpdatedBanner();
                     updateFavoritesBar();
+                    updateSessionPill();
                     LiveLessonService.syncNow(MainActivity.this);
                     ScheduleDiffDialog.showIfHasChanges(MainActivity.this);
                 });
